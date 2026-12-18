@@ -162,8 +162,6 @@ def parse_grid_series_payload(payload: Any) -> List[Dict[str, Any]]:
 
     normalized: List[Dict[str, Any]] = []
     for idx, s in enumerate(raw_series):
-        if not isinstance(s, dict):
-            continue
         games = s.get("games")
         if not isinstance(games, list) or not games:
             continue
