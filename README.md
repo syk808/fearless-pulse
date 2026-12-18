@@ -28,7 +28,7 @@ FearlessPulse replaces ad-hoc coaching spreadsheets with a deterministic **full 
 
 4. **Cross-Language Parity & JetBrains Qodana Verification**
    - Both the Python CLI (`fearless_pulse/`) and browser TypeScript engine (`src/`) share canonical `data/champions.json` and `data/sample_grid_series.json`, aligned half-up rounding, and Unicode codepoint tie-breaking verified by automated cross-language parity tests.
-   - GitHub Actions runs **JetBrains Qodana Python Community** (`qodana.yaml`, `failureConditions: severity.any: 0`) on every commit alongside full Python and TypeScript test suites.
+   - GitHub Actions runs **JetBrains Qodana Python Community** (`qodana.yaml`, `failureConditions.severityThresholds.any: 0`) on every commit alongside full Python and TypeScript test suites.
 
 ---
 

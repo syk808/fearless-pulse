@@ -3,7 +3,7 @@ linter: jetbrains/qodana-python-community:2024.3
 profile:
   name: qodana.starter
 failureConditions:
-  severity:
+  severityThresholds:
     any: 0
 exclude:
   - name: All
