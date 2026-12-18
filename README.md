@@ -6,7 +6,7 @@ FearlessPulse replaces ad-hoc coaching spreadsheets with a deterministic **full 
 
 - **Live Web Coaching Studio**: https://syk808.github.io/fearless-pulse/
 - **Open-Source License**: MIT (`LICENSE`)
-- **JetBrains Tooling**: Official JetBrains Qodana (`jetbrains/qodana-python-community:2024.3` via `qodana.yaml` + `JetBrains/qodana-action@v2024.3` 0-problem gate in CI) + native PyCharm / WebStorm project layout.
+- **JetBrains Tooling**: Official JetBrains Qodana (`jetbrains/qodana-python-community:2026.3` via `qodana.yaml` + `JetBrains/qodana-action@v2026.3.4` 0-problem gate in CI) + native PyCharm / WebStorm project layout.
 
 ---
 

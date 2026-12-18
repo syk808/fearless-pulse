@@ -794,7 +794,7 @@ export function App() {
           </div>
           <div>
             <strong>JetBrains Tooling:</strong> The Python quantitative core is analyzed in GitHub Actions CI by
-            JetBrains&apos; official open-source <code>jetbrains/qodana-python-community:2024.3</code> linter (
+            JetBrains&apos; official open-source <code>jetbrains/qodana-python-community:2026.3</code> linter (
             <code>qodana.yaml</code>, 0-problem gate) and structured natively for JetBrains PyCharm / WebStorm workflows.
           </div>
         </div>

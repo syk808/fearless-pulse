@@ -52,7 +52,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: JetBrains Qodana Python Community Inspection (0-Problem Gate)
-        uses: JetBrains/qodana-action@v2024.3
+        uses: JetBrains/qodana-action@v2026.3.4
 
   deploy:
     needs: [test-and-build, jetbrains-qodana]
