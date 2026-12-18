@@ -119,14 +119,14 @@ function sigmoid(x: number): number {
   return 1 / (1 + Math.exp(-x));
 }
 
-function round4(x: number): number {
-  const v = Math.round(x * 10000) / 10000;
+function roundHalfUp(x: number, ndigits: number): number {
+  const factor = 10 ** ndigits;
+  const v = Math.floor(x * factor + 0.5) / factor;
   return v === 0 ? 0 : v;
 }
 
-function round2(x: number): number {
-  const v = Math.round(x * 100) / 100;
-  return v === 0 ? 0 : v;
+function cmpCodepoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 export function createInitialDraft(params?: {
@@ -220,10 +220,11 @@ export function roleCoverage(picks: readonly string[]): Set<Role> {
     return c;
   });
   let best = new Set<Role>();
+  const target = Math.min(champs.length, ROLES.length);
 
   function backtrack(idx: number, used: Set<Role>) {
     if (used.size > best.size) best = new Set(used);
-    if (idx === champs.length || best.size === champs.length) return;
+    if (idx === champs.length || best.size === target) return;
     for (const r of champs[idx].roles) {
       if (!used.has(r)) {
         used.add(r);
@@ -244,20 +245,28 @@ export function missingRoles(picks: readonly string[]): Role[] {
 }
 
 function compBalanceScore(picks: readonly string[]): { score: number; warnings: string[] } {
-  if (picks.length < 3) return { score: 0, warnings: [] };
+  if (!picks.length) return { score: 0, warnings: [] };
   const champs = picks.map((id) => CHAMPION_MAP.get(id)!);
   let score = 0;
   const warnings: string[] = [];
 
-  const covered = roleCoverage(picks);
-  if (covered.size < picks.length) {
-    score -= 0.25 * (picks.length - covered.size);
-    warnings.push('Duplicate role overlap reduces lane efficiency');
+  // 1. Pick Phase 1 flex-concealment bonus (retained smoothly across picks 1..5)
+  const phase1Flex = champs.slice(0, 3).filter((c) => c.roles.length >= 2).length;
+  score += 0.03 * phase1Flex;
+
+  // 2. Role feasibility check (triggers immediately from 2+ picks)
+  if (picks.length >= 2) {
+    const covered = roleCoverage(picks);
+    if (covered.size < picks.length) {
+      score -= 0.25 * (picks.length - covered.size);
+      warnings.push('Duplicate role overlap reduces lane efficiency');
+    }
   }
 
-  const apWeight = champs.reduce((acc, c) => acc + (c.damage === 'AP' ? 1 : c.damage === 'MIXED' ? 0.5 : 0), 0);
-  const adWeight = champs.reduce((acc, c) => acc + (c.damage === 'AD' ? 1 : c.damage === 'MIXED' ? 0.5 : 0), 0);
+  // 3. Damage diversity & engage/frontline floors (4+ picks)
   if (picks.length >= 4) {
+    const apWeight = champs.reduce((acc, c) => acc + (c.damage === 'AP' ? 1 : c.damage === 'MIXED' ? 0.5 : 0), 0);
+    const adWeight = champs.reduce((acc, c) => acc + (c.damage === 'AD' ? 1 : c.damage === 'MIXED' ? 0.5 : 0), 0);
     if (apWeight < 1) {
       score -= 0.16;
       warnings.push('Low magic damage (easy armor stacking)');
@@ -267,11 +276,9 @@ function compBalanceScore(picks: readonly string[]): { score: number; warnings: 
     } else {
       score += 0.05;
     }
-  }
 
-  const maxEngage = Math.max(...champs.map((c) => c.engage));
-  const maxFrontline = Math.max(...champs.map((c) => c.frontline));
-  if (picks.length >= 4) {
+    const maxEngage = Math.max(...champs.map((c) => c.engage));
+    const maxFrontline = Math.max(...champs.map((c) => c.frontline));
     if (maxEngage < 7) {
       score -= 0.12;
       warnings.push('Weak primary engage (hard to force Baron/Dragon setups)');
@@ -285,15 +292,23 @@ function compBalanceScore(picks: readonly string[]): { score: number; warnings: 
     }
   }
 
-  if (picks.length <= 3) {
-    const flexCount = champs.filter((c) => c.roles.length >= 2).length;
-    score += 0.03 * flexCount;
-  }
-
   return { score, warnings };
 }
 
 export function evaluateDraft(bluePicks: readonly string[], redPicks: readonly string[]): WinProbBreakdown {
+  const blueSet = new Set(bluePicks);
+  const redSet = new Set(redPicks);
+  let overlap = false;
+  for (const id of blueSet) {
+    if (redSet.has(id)) {
+      overlap = true;
+      break;
+    }
+  }
+  if (blueSet.size !== bluePicks.length || redSet.size !== redPicks.length || overlap) {
+    throw new Error('Duplicate champion detected within or across Blue/Red picks.');
+  }
+
   const blueChamps = bluePicks.map((id) => {
     const c = CHAMPION_MAP.get(id);
     if (!c) throw new Error(`Unknown champion id: ${id}`);
@@ -304,9 +319,6 @@ export function evaluateDraft(bluePicks: readonly string[], redPicks: readonly s
     if (!c) throw new Error(`Unknown champion id: ${id}`);
     return c;
   });
-
-  const blueSet = new Set(bluePicks);
-  const redSet = new Set(redPicks);
 
   const baseDelta =
     blueChamps.reduce((s, c) => s + c.baseRating, 0) - redChamps.reduce((s, c) => s + c.baseRating, 0);
@@ -348,18 +360,18 @@ export function evaluateDraft(bluePicks: readonly string[], redPicks: readonly s
   const compDelta = compBlue.score - compRed.score;
 
   const totalLogit = BLUE_SIDE_PRIOR_LOGIT + baseDelta + synDelta + ctrDelta + compDelta;
-  const blueProb = sigmoid(totalLogit);
-  const redProb = 1 - blueProb;
+  const blueWinProb = roundHalfUp(sigmoid(totalLogit), 4);
+  const redWinProb = roundHalfUp(1 - blueWinProb, 4);
 
   return {
-    blueWinProb: round4(blueProb),
-    redWinProb: round4(redProb),
-    totalLogit: round4(totalLogit),
-    sidePriorLogit: round4(BLUE_SIDE_PRIOR_LOGIT),
-    baseDeltaLogit: round4(baseDelta),
-    synergyDeltaLogit: round4(synDelta),
-    counterDeltaLogit: round4(ctrDelta),
-    compBalanceDeltaLogit: round4(compDelta),
+    blueWinProb,
+    redWinProb,
+    totalLogit: roundHalfUp(totalLogit, 4),
+    sidePriorLogit: roundHalfUp(BLUE_SIDE_PRIOR_LOGIT, 4),
+    baseDeltaLogit: roundHalfUp(baseDelta, 4),
+    synergyDeltaLogit: roundHalfUp(synDelta, 4),
+    counterDeltaLogit: roundHalfUp(ctrDelta, 4),
+    compBalanceDeltaLogit: roundHalfUp(compDelta, 4),
     blueSynergies,
     redSynergies,
     blueCounters,
@@ -371,11 +383,19 @@ export function evaluateDraft(bluePicks: readonly string[], redPicks: readonly s
   };
 }
 
+function compatibleCandidates(existingPicks: readonly string[], candidates: readonly Champion[]): readonly Champion[] {
+  const baseCov = roleCoverage(existingPicks).size;
+  if (baseCov >= ROLES.length) return candidates;
+  const compatible = candidates.filter((c) => roleCoverage([...existingPicks, c.id]).size > baseCov);
+  return compatible.length ? compatible : candidates;
+}
+
 export function recommendNext(state: DraftState, topK = 5): PickRecommendation[] {
   const turn = getNextTurn(state);
   if (!turn) return [];
   const unavailable = getUnavailableIds(state);
   const candidates = CHAMPIONS.filter((c) => !unavailable.has(c.id));
+  if (!candidates.length) return [];
 
   const baseline = evaluateDraft(state.bluePicks, state.redPicks);
   const baseSideProb = turn.side === 'BLUE' ? baseline.blueWinProb : baseline.redWinProb;
@@ -383,14 +403,13 @@ export function recommendNext(state: DraftState, topK = 5): PickRecommendation[]
 
   if (turn.action === 'PICK') {
     const ownPicks = turn.side === 'BLUE' ? state.bluePicks : state.redPicks;
-    const needed = new Set(missingRoles(ownPicks));
-    for (const c of candidates) {
-      if (needed.size > 0 && !c.roles.some((r) => needed.has(r))) continue;
+    const pool = compatibleCandidates(ownPicks, candidates);
+    for (const c of pool) {
       const newBlue = turn.side === 'BLUE' ? [...state.bluePicks, c.id] : state.bluePicks;
       const newRed = turn.side === 'RED' ? [...state.redPicks, c.id] : state.redPicks;
       const ev = evaluateDraft(newBlue, newRed);
       const projProb = turn.side === 'BLUE' ? ev.blueWinProb : ev.redWinProb;
-      const deltaPct = round2((projProb - baseSideProb) * 100);
+      const deltaPct = roundHalfUp((projProb - baseSideProb) * 100, 2);
 
       const reasons: string[] = [];
       const newSyns = turn.side === 'BLUE' ? ev.blueSynergies : ev.redSynergies;
@@ -412,7 +431,7 @@ export function recommendNext(state: DraftState, topK = 5): PickRecommendation[]
         action: 'PICK',
         side: turn.side,
         deltaWinProbPct: deltaPct,
-        projectedSideWinProbPct: round2(projProb * 100),
+        projectedSideWinProbPct: roundHalfUp(projProb * 100, 2),
         rationale: reasons.slice(0, 2).join(' · '),
         isFlex: c.roles.length >= 2,
       });
@@ -420,16 +439,19 @@ export function recommendNext(state: DraftState, topK = 5): PickRecommendation[]
   } else {
     const oppSide: Side = turn.side === 'BLUE' ? 'RED' : 'BLUE';
     const oppPicks = turn.side === 'BLUE' ? state.redPicks : state.bluePicks;
-    const oppNeeded = new Set(missingRoles(oppPicks));
     const oppBaseProb = turn.side === 'BLUE' ? baseline.redWinProb : baseline.blueWinProb;
+    const pool = compatibleCandidates(oppPicks, candidates);
 
-    for (const c of candidates) {
-      if (oppNeeded.size > 0 && !c.roles.some((r) => oppNeeded.has(r))) continue;
+    for (const c of pool) {
       const hypBlue = oppSide === 'BLUE' ? [...state.bluePicks, c.id] : state.bluePicks;
       const hypRed = oppSide === 'RED' ? [...state.redPicks, c.id] : state.redPicks;
       const ev = evaluateDraft(hypBlue, hypRed);
       const oppProj = oppSide === 'BLUE' ? ev.blueWinProb : ev.redWinProb;
-      const oppGainPct = round2((oppProj - oppBaseProb) * 100);
+      const oppGainPct = roundHalfUp((oppProj - oppBaseProb) * 100, 2);
+      const banRationale =
+        oppGainPct >= 0
+          ? `Denies +${oppGainPct.toFixed(2)}% opponent EV (${c.roles.join('/')} · ${c.damage})`
+          : `Low-threat ban (${oppGainPct.toFixed(2)}% opp EV · ${c.roles.join('/')} · ${c.damage})`;
       scored.push({
         championId: c.id,
         championName: c.name,
@@ -437,8 +459,8 @@ export function recommendNext(state: DraftState, topK = 5): PickRecommendation[]
         action: 'BAN',
         side: turn.side,
         deltaWinProbPct: oppGainPct,
-        projectedSideWinProbPct: round2(baseSideProb * 100),
-        rationale: `Denies +${oppGainPct.toFixed(2)}% opponent EV (${c.roles.join('/')} · ${c.damage})`,
+        projectedSideWinProbPct: roundHalfUp(baseSideProb * 100, 2),
+        rationale: banRationale,
         isFlex: c.roles.length >= 2,
       });
     }
@@ -447,7 +469,7 @@ export function recommendNext(state: DraftState, topK = 5): PickRecommendation[]
   scored.sort((a, b) => {
     if (b.deltaWinProbPct !== a.deltaWinProbPct) return b.deltaWinProbPct - a.deltaWinProbPct;
     if (Number(b.isFlex) !== Number(a.isFlex)) return Number(b.isFlex) - Number(a.isFlex);
-    return a.championId.localeCompare(b.championId);
+    return cmpCodepoint(a.championId, b.championId);
   });
   return scored.slice(0, topK);
 }

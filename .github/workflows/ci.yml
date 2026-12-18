@@ -43,14 +43,16 @@ jobs:
 
   jetbrains-qodana:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: JetBrains Qodana Python Community Inspection
+      - name: JetBrains Qodana Python Community Inspection (0-Problem Gate)
         uses: JetBrains/qodana-action@v2024.3
-        with:
-          args: --linter,jetbrains/qodana-python-community:latest
 
   deploy:
     needs: [test-and-build, jetbrains-qodana]

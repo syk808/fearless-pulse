@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "1.0",
-  "patchBaseline": "Pro Meta Reference (Synthetic Calibration Weights)",
+  "schemaVersion": "2.0",
+  "patchBaseline": "Pro Meta Reference — 75-Champion Bo5 Fearless Pool (Synthetic Calibration Weights)",
   "champions": [
     { "id": "KSante", "name": "K'Sante", "roles": ["TOP"], "damage": "AD", "engage": 8, "frontline": 10, "scaling": 8, "early": 6, "poke": 2, "baseRating": 0.14 },
     { "id": "Rumble", "name": "Rumble", "roles": ["TOP", "MID"], "damage": "AP", "engage": 7, "frontline": 4, "scaling": 7, "early": 9, "poke": 6, "baseRating": 0.13 },
@@ -10,6 +10,13 @@
     { "id": "Ornn", "name": "Ornn", "roles": ["TOP"], "damage": "MIXED", "engage": 10, "frontline": 10, "scaling": 9, "early": 5, "poke": 2, "baseRating": 0.12 },
     { "id": "Gragas", "name": "Gragas", "roles": ["TOP", "JGL"], "damage": "AP", "engage": 8, "frontline": 8, "scaling": 7, "early": 6, "poke": 5, "baseRating": 0.09 },
     { "id": "Aurora", "name": "Aurora", "roles": ["TOP", "MID"], "damage": "AP", "engage": 7, "frontline": 2, "scaling": 8, "early": 7, "poke": 7, "baseRating": 0.14 },
+    { "id": "Ambessa", "name": "Ambessa", "roles": ["TOP"], "damage": "AD", "engage": 8, "frontline": 7, "scaling": 8, "early": 7, "poke": 2, "baseRating": 0.13 },
+    { "id": "Aatrox", "name": "Aatrox", "roles": ["TOP"], "damage": "AD", "engage": 7, "frontline": 8, "scaling": 7, "early": 7, "poke": 3, "baseRating": 0.11 },
+    { "id": "Jayce", "name": "Jayce", "roles": ["TOP", "MID"], "damage": "AD", "engage": 2, "frontline": 2, "scaling": 6, "early": 9, "poke": 10, "baseRating": 0.11 },
+    { "id": "Camille", "name": "Camille", "roles": ["TOP"], "damage": "AD", "engage": 9, "frontline": 6, "scaling": 9, "early": 6, "poke": 2, "baseRating": 0.10 },
+    { "id": "Sion", "name": "Sion", "roles": ["TOP"], "damage": "AD", "engage": 8, "frontline": 10, "scaling": 8, "early": 5, "poke": 2, "baseRating": 0.09 },
+    { "id": "Gwen", "name": "Gwen", "roles": ["TOP"], "damage": "AP", "engage": 4, "frontline": 5, "scaling": 10, "early": 5, "poke": 2, "baseRating": 0.11 },
+    { "id": "Kennen", "name": "Kennen", "roles": ["TOP"], "damage": "AP", "engage": 9, "frontline": 3, "scaling": 7, "early": 7, "poke": 6, "baseRating": 0.09 },
 
     { "id": "Sejuani", "name": "Sejuani", "roles": ["JGL"], "damage": "AP", "engage": 10, "frontline": 10, "scaling": 7, "early": 7, "poke": 1, "baseRating": 0.11 },
     { "id": "Maokai", "name": "Maokai", "roles": ["JGL", "SUP"], "damage": "AP", "engage": 9, "frontline": 9, "scaling": 7, "early": 7, "poke": 5, "baseRating": 0.12 },
@@ -19,6 +26,13 @@
     { "id": "LeeSin", "name": "Lee Sin", "roles": ["JGL"], "damage": "AD", "engage": 7, "frontline": 5, "scaling": 4, "early": 10, "poke": 3, "baseRating": 0.08 },
     { "id": "Nidalee", "name": "Nidalee", "roles": ["JGL"], "damage": "AP", "engage": 2, "frontline": 1, "scaling": 5, "early": 10, "poke": 9, "baseRating": 0.09 },
     { "id": "Poppy", "name": "Poppy", "roles": ["JGL", "SUP", "TOP"], "damage": "AD", "engage": 7, "frontline": 9, "scaling": 6, "early": 8, "poke": 2, "baseRating": 0.11 },
+    { "id": "XinZhao", "name": "Xin Zhao", "roles": ["JGL"], "damage": "AD", "engage": 8, "frontline": 8, "scaling": 5, "early": 9, "poke": 2, "baseRating": 0.11 },
+    { "id": "Wukong", "name": "Wukong", "roles": ["JGL", "TOP"], "damage": "AD", "engage": 9, "frontline": 7, "scaling": 7, "early": 7, "poke": 1, "baseRating": 0.12 },
+    { "id": "Zyra", "name": "Zyra", "roles": ["JGL", "SUP"], "damage": "AP", "engage": 5, "frontline": 1, "scaling": 7, "early": 8, "poke": 8, "baseRating": 0.10 },
+    { "id": "Nocturne", "name": "Nocturne", "roles": ["JGL"], "damage": "AD", "engage": 9, "frontline": 5, "scaling": 6, "early": 7, "poke": 2, "baseRating": 0.10 },
+    { "id": "Lillia", "name": "Lillia", "roles": ["JGL"], "damage": "AP", "engage": 7, "frontline": 3, "scaling": 9, "early": 6, "poke": 6, "baseRating": 0.10 },
+    { "id": "JarvanIV", "name": "Jarvan IV", "roles": ["JGL"], "damage": "AD", "engage": 10, "frontline": 8, "scaling": 6, "early": 8, "poke": 2, "baseRating": 0.11 },
+    { "id": "Ivern", "name": "Ivern", "roles": ["JGL"], "damage": "AP", "engage": 5, "frontline": 4, "scaling": 8, "early": 7, "poke": 4, "baseRating": 0.09 },
 
     { "id": "Azir", "name": "Azir", "roles": ["MID"], "damage": "AP", "engage": 7, "frontline": 2, "scaling": 10, "early": 6, "poke": 7, "baseRating": 0.14 },
     { "id": "Orianna", "name": "Orianna", "roles": ["MID"], "damage": "AP", "engage": 7, "frontline": 2, "scaling": 9, "early": 7, "poke": 7, "baseRating": 0.13 },
@@ -28,6 +42,13 @@
     { "id": "Sylas", "name": "Sylas", "roles": ["MID"], "damage": "AP", "engage": 7, "frontline": 5, "scaling": 8, "early": 6, "poke": 3, "baseRating": 0.10 },
     { "id": "Corki", "name": "Corki", "roles": ["MID", "BOT"], "damage": "AD", "engage": 3, "frontline": 1, "scaling": 8, "early": 8, "poke": 8, "baseRating": 0.11 },
     { "id": "Syndra", "name": "Syndra", "roles": ["MID"], "damage": "AP", "engage": 5, "frontline": 1, "scaling": 8, "early": 8, "poke": 7, "baseRating": 0.10 },
+    { "id": "Hwei", "name": "Hwei", "roles": ["MID"], "damage": "AP", "engage": 4, "frontline": 1, "scaling": 8, "early": 7, "poke": 9, "baseRating": 0.11 },
+    { "id": "Tristana", "name": "Tristana", "roles": ["MID", "BOT"], "damage": "AD", "engage": 4, "frontline": 1, "scaling": 8, "early": 8, "poke": 5, "baseRating": 0.10 },
+    { "id": "LeBlanc", "name": "LeBlanc", "roles": ["MID"], "damage": "AP", "engage": 6, "frontline": 1, "scaling": 6, "early": 9, "poke": 7, "baseRating": 0.10 },
+    { "id": "Viktor", "name": "Viktor", "roles": ["MID"], "damage": "AP", "engage": 3, "frontline": 1, "scaling": 10, "early": 6, "poke": 8, "baseRating": 0.11 },
+    { "id": "Galio", "name": "Galio", "roles": ["MID", "SUP"], "damage": "AP", "engage": 9, "frontline": 9, "scaling": 7, "early": 7, "poke": 3, "baseRating": 0.12 },
+    { "id": "Ryze", "name": "Ryze", "roles": ["MID"], "damage": "AP", "engage": 5, "frontline": 4, "scaling": 9, "early": 6, "poke": 4, "baseRating": 0.09 },
+    { "id": "Akali", "name": "Akali", "roles": ["MID", "TOP"], "damage": "AP", "engage": 6, "frontline": 2, "scaling": 7, "early": 7, "poke": 4, "baseRating": 0.10 },
 
     { "id": "Kaisa", "name": "Kai'Sa", "roles": ["BOT"], "damage": "MIXED", "engage": 4, "frontline": 1, "scaling": 9, "early": 6, "poke": 6, "baseRating": 0.13 },
     { "id": "Xayah", "name": "Xayah", "roles": ["BOT"], "damage": "AD", "engage": 3, "frontline": 2, "scaling": 9, "early": 6, "poke": 4, "baseRating": 0.11 },
@@ -37,6 +58,13 @@
     { "id": "Jinx", "name": "Jinx", "roles": ["BOT"], "damage": "AD", "engage": 2, "frontline": 1, "scaling": 10, "early": 4, "poke": 6, "baseRating": 0.10 },
     { "id": "Ezreal", "name": "Ezreal", "roles": ["BOT"], "damage": "MIXED", "engage": 1, "frontline": 1, "scaling": 7, "early": 7, "poke": 10, "baseRating": 0.09 },
     { "id": "Zeri", "name": "Zeri", "roles": ["BOT"], "damage": "AD", "engage": 3, "frontline": 2, "scaling": 10, "early": 4, "poke": 4, "baseRating": 0.10 },
+    { "id": "Lucian", "name": "Lucian", "roles": ["BOT"], "damage": "AD", "engage": 4, "frontline": 1, "scaling": 6, "early": 10, "poke": 6, "baseRating": 0.11 },
+    { "id": "Smolder", "name": "Smolder", "roles": ["BOT", "MID"], "damage": "MIXED", "engage": 2, "frontline": 1, "scaling": 10, "early": 3, "poke": 7, "baseRating": 0.10 },
+    { "id": "MissFortune", "name": "Miss Fortune", "roles": ["BOT"], "damage": "AD", "engage": 5, "frontline": 1, "scaling": 7, "early": 8, "poke": 7, "baseRating": 0.10 },
+    { "id": "Ziggs", "name": "Ziggs", "roles": ["BOT", "MID"], "damage": "AP", "engage": 2, "frontline": 1, "scaling": 7, "early": 8, "poke": 10, "baseRating": 0.10 },
+    { "id": "Jhin", "name": "Jhin", "roles": ["BOT"], "damage": "AD", "engage": 7, "frontline": 1, "scaling": 7, "early": 8, "poke": 7, "baseRating": 0.10 },
+    { "id": "Caitlyn", "name": "Caitlyn", "roles": ["BOT"], "damage": "AD", "engage": 2, "frontline": 1, "scaling": 8, "early": 9, "poke": 9, "baseRating": 0.09 },
+    { "id": "Aphelios", "name": "Aphelios", "roles": ["BOT"], "damage": "AD", "engage": 4, "frontline": 1, "scaling": 10, "early": 5, "poke": 6, "baseRating": 0.09 },
 
     { "id": "Rell", "name": "Rell", "roles": ["SUP"], "damage": "AP", "engage": 10, "frontline": 9, "scaling": 7, "early": 7, "poke": 1, "baseRating": 0.13 },
     { "id": "Nautilus", "name": "Nautilus", "roles": ["SUP"], "damage": "AP", "engage": 10, "frontline": 8, "scaling": 5, "early": 9, "poke": 1, "baseRating": 0.12 },
@@ -45,7 +73,14 @@
     { "id": "Alistar", "name": "Alistar", "roles": ["SUP"], "damage": "AP", "engage": 9, "frontline": 10, "scaling": 7, "early": 6, "poke": 1, "baseRating": 0.10 },
     { "id": "Leona", "name": "Leona", "roles": ["SUP"], "damage": "AP", "engage": 10, "frontline": 9, "scaling": 6, "early": 8, "poke": 1, "baseRating": 0.11 },
     { "id": "Braum", "name": "Braum", "roles": ["SUP"], "damage": "AP", "engage": 5, "frontline": 9, "scaling": 7, "early": 6, "poke": 3, "baseRating": 0.09 },
-    { "id": "Lulu", "name": "Lulu", "roles": ["SUP"], "damage": "AP", "engage": 2, "frontline": 2, "scaling": 9, "early": 6, "poke": 5, "baseRating": 0.09 }
+    { "id": "Lulu", "name": "Lulu", "roles": ["SUP"], "damage": "AP", "engage": 2, "frontline": 2, "scaling": 9, "early": 6, "poke": 5, "baseRating": 0.09 },
+    { "id": "Nami", "name": "Nami", "roles": ["SUP"], "damage": "AP", "engage": 7, "frontline": 2, "scaling": 7, "early": 9, "poke": 6, "baseRating": 0.11 },
+    { "id": "TahmKench", "name": "Tahm Kench", "roles": ["SUP", "TOP"], "damage": "AP", "engage": 5, "frontline": 10, "scaling": 7, "early": 7, "poke": 3, "baseRating": 0.10 },
+    { "id": "Bard", "name": "Bard", "roles": ["SUP"], "damage": "AP", "engage": 8, "frontline": 4, "scaling": 7, "early": 7, "poke": 5, "baseRating": 0.10 },
+    { "id": "Thresh", "name": "Thresh", "roles": ["SUP"], "damage": "AP", "engage": 8, "frontline": 6, "scaling": 7, "early": 8, "poke": 3, "baseRating": 0.10 },
+    { "id": "Neeko", "name": "Neeko", "roles": ["SUP", "MID"], "damage": "AP", "engage": 9, "frontline": 3, "scaling": 6, "early": 9, "poke": 6, "baseRating": 0.11 },
+    { "id": "Karma", "name": "Karma", "roles": ["SUP", "MID"], "damage": "AP", "engage": 3, "frontline": 2, "scaling": 6, "early": 10, "poke": 9, "baseRating": 0.09 },
+    { "id": "Milio", "name": "Milio", "roles": ["SUP"], "damage": "AP", "engage": 2, "frontline": 2, "scaling": 9, "early": 6, "poke": 5, "baseRating": 0.09 }
   ],
   "synergies": [
     { "a": "Vi", "b": "Ahri", "bonus": 0.14, "tag": "Point-click pick lockdown" },
@@ -67,7 +102,17 @@
     { "a": "Ornn", "b": "Azir", "bonus": 0.13, "tag": "Late teamfight frontline + DPS" },
     { "a": "Skarner", "b": "Orianna", "bonus": 0.13, "tag": "Impale into Shockwave wombo" },
     { "a": "Taliyah", "b": "Nautilus", "bonus": 0.12, "tag": "Hook into Unraveled Earth" },
-    { "a": "Ezreal", "b": "Braum", "bonus": 0.11, "tag": "Safe poke + counter-engage peel" }
+    { "a": "Ezreal", "b": "Braum", "bonus": 0.11, "tag": "Safe poke + counter-engage peel" },
+    { "a": "Lucian", "b": "Nami", "bonus": 0.16, "tag": "Electrocute tidecaller burst lane" },
+    { "a": "Nocturne", "b": "Orianna", "bonus": 0.14, "tag": "Global Paranoia ball delivery" },
+    { "a": "Camille", "b": "Galio", "bonus": 0.15, "tag": "Hextech Ultimatum into Hero's Entrance" },
+    { "a": "JarvanIV", "b": "Orianna", "bonus": 0.14, "tag": "Cataclysm Shockwave wombo" },
+    { "a": "JarvanIV", "b": "Rumble", "bonus": 0.14, "tag": "Arena trap into Equalizer" },
+    { "a": "Ambessa", "b": "Galio", "bonus": 0.13, "tag": "Backline dive + Hero's Entrance" },
+    { "a": "MissFortune", "b": "Rell", "bonus": 0.14, "tag": "Magnet Storm Bullet Time wipe" },
+    { "a": "Jhin", "b": "Bard", "bonus": 0.12, "tag": "Long-range pick chain & roam tempo" },
+    { "a": "Caitlyn", "b": "Karma", "bonus": 0.13, "tag": "Bot turret plate siege pressure" },
+    { "a": "Aphelios", "b": "Thresh", "bonus": 0.13, "tag": "Lantern mobility for immobile carry" }
   ],
   "counters": [
     { "winner": "Poppy", "loser": "Rakan", "bonus": 0.14, "reason": "Steadfast Presence cancels W/E dashes" },
@@ -89,6 +134,16 @@
     { "winner": "Jax", "loser": "Renekton", "bonus": 0.10, "reason": "Counter Strike blocks Empowered W & outscales" },
     { "winner": "Aurora", "loser": "Azir", "bonus": 0.10, "reason": "Skirmish mobility pressures early river setup" },
     { "winner": "Skarner", "loser": "Jinx", "bonus": 0.11, "reason": "Wall-bypass suppression threatens immobile ADC" },
-    { "winner": "Varus", "loser": "Jinx", "bonus": 0.10, "reason": "Lane range & poke tempo delays scaling spike" }
+    { "winner": "Varus", "loser": "Jinx", "bonus": 0.10, "reason": "Lane range & poke tempo delays scaling spike" },
+    { "winner": "Galio", "loser": "Aurora", "bonus": 0.12, "reason": "Magic shield & taunt punish AP skirmish burst" },
+    { "winner": "Galio", "loser": "LeBlanc", "bonus": 0.13, "reason": "Nullifies AP assassin roams & wave push" },
+    { "winner": "Gwen", "loser": "KSante", "bonus": 0.13, "reason": "True-damage Snip melts tank armor stackers" },
+    { "winner": "Gwen", "loser": "Sion", "bonus": 0.13, "reason": "Unmatched side-lane %HP true damage shred" },
+    { "winner": "Lillia", "loser": "Sejuani", "bonus": 0.12, "reason": "High movespeed kites & burns melee tanks" },
+    { "winner": "TahmKench", "loser": "Vi", "bonus": 0.12, "reason": "Devour saves priority carry from point-click dive" },
+    { "winner": "TahmKench", "loser": "Skarner", "bonus": 0.12, "reason": "Devour neutralizes Impale pick setups" },
+    { "winner": "Camille", "loser": "Jayce", "bonus": 0.11, "reason": "Gap-close ult punishes immobile poke laner" },
+    { "winner": "Ambessa", "loser": "Gnar", "bonus": 0.11, "reason": "Multi-dash all-in sticks through hop kite" },
+    { "winner": "Neeko", "loser": "Leona", "bonus": 0.11, "reason": "Pop Blossom punishes committed melee dive" }
   ]
 }

@@ -1,11 +1,16 @@
 version: "1.0"
-linter: jetbrains/qodana-python-community:latest
+linter: jetbrains/qodana-python-community:2024.3
 profile:
   name: qodana.starter
+failureConditions:
+  severity:
+    any: 0
 exclude:
   - name: All
     paths:
       - node_modules
       - dist-web
+      - src
+      - tests/ts
       - web
       - .git

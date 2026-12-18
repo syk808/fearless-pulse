@@ -47,6 +47,13 @@ export function App() {
   const [gridMsg, setGridMsg] = useState<{ tone: 'ok' | 'err' | 'warn'; text: string } | null>(null);
 
   const macroReports = useMemo(() => summarizeTeams(seriesList), [seriesList]);
+  const teamOptions = useMemo(() => {
+    const names = new Set<string>(macroReports.map((r) => r.teamName));
+    names.add(draft.blueTeam);
+    names.add(draft.redTeam);
+    return Array.from(names);
+  }, [macroReports, draft.blueTeam, draft.redTeam]);
+
   const breakdown = useMemo(() => evaluateDraft(draft.bluePicks, draft.redPicks), [draft.bluePicks, draft.redPicks]);
   const recommendations = useMemo(() => recommendNext(draft, 5), [draft]);
   const poolStats = useMemo(() => rolePoolStatus(draft.fearlessLocked), [draft.fearlessLocked]);
@@ -61,6 +68,14 @@ export function App() {
       return true;
     });
   }, [roleFilter, search]);
+
+  function bindTeam(side: 'BLUE' | 'RED', teamName: string) {
+    setDraft((prev) => (side === 'BLUE' ? { ...prev, blueTeam: teamName } : { ...prev, redTeam: teamName }));
+  }
+
+  function handleSwapTeams() {
+    setDraft((prev) => ({ ...prev, blueTeam: prev.redTeam, redTeam: prev.blueTeam }));
+  }
 
   function handleApplyChampion(championId: string) {
     setDraftError(null);
@@ -140,6 +155,15 @@ export function App() {
     }
   }
 
+  function syncDraftTeamsToSeries(norm: NormalizedSeries[]) {
+    const reports = summarizeTeams(norm);
+    if (reports.length >= 2) {
+      setDraft((prev) => ({ ...prev, blueTeam: reports[0].teamName, redTeam: reports[1].teamName }));
+    } else if (reports.length === 1) {
+      setDraft((prev) => ({ ...prev, blueTeam: reports[0].teamName }));
+    }
+  }
+
   function handleImportGridJson() {
     setGridMsg(null);
     const trimmed = gridJsonInput.trim();
@@ -151,9 +175,13 @@ export function App() {
       const parsed = JSON.parse(trimmed);
       const norm = parseGridSeriesPayload(parsed);
       setSeriesList(norm);
+      syncDraftTeamsToSeries(norm);
       const totalGames = norm.reduce((acc, s) => acc + s.games.length, 0);
       setDatasetSource(`Imported Custom GRID JSON (${norm.length} series · ${totalGames} games)`);
-      setGridMsg({ tone: 'ok', text: `Parsed ${norm.length} GRID series (${totalGames} games) and refreshed all scouting KPIs.` });
+      setGridMsg({
+        tone: 'ok',
+        text: `Parsed ${norm.length} GRID series (${totalGames} games), refreshed KPIs, and bound top teams to the draft board.`,
+      });
     } catch (err) {
       setGridMsg({ tone: 'err', text: err instanceof Error ? err.message : 'Invalid GRID JSON payload.' });
     }
@@ -166,6 +194,7 @@ export function App() {
       const res = await fetchLiveGridSeriesState({ seriesId: gridSeriesId, apiKey: gridApiKey });
       if (res.ok && res.series) {
         setSeriesList(res.series);
+        syncDraftTeamsToSeries(res.series);
         const totalGames = res.series.reduce((acc, s) => acc + s.games.length, 0);
         setDatasetSource(`Live GRID Series ${gridSeriesId.trim()} (${totalGames} games)`);
         setGridMsg({ tone: 'ok', text: `Loaded live GRID Series ${gridSeriesId.trim()} (${totalGames} games).` });
@@ -195,9 +224,9 @@ export function App() {
         </div>
         <div className="pill-row">
           <span className="pill blue">Cloud9 × JetBrains · Category 2</span>
-          <span className="pill violet">JetBrains Qodana CI Verified</span>
+          <span className="pill violet">JetBrains Qodana CI</span>
           <span className="pill green">Python ↔ TS Parity Engine</span>
-          <span className="pill amber">Fearless Bo3/Bo5 · GRID Schema</span>
+          <span className="pill amber">75-Champ Bo5 Fearless · GRID Schema</span>
         </div>
       </header>
 
@@ -210,7 +239,9 @@ export function App() {
           <div className="kpi-sub">
             {nextTurn
               ? `Step ${draft.stepIndex + 1}/20: ${nextTurn.side} ${nextTurn.action}`
-              : 'Draft Complete (20/20) — Ready to Lock Fearless Game'}
+              : draft.gameNumber < maxGames
+                ? 'Draft Complete (20/20) — Ready to Lock Fearless Game'
+                : `Final Game ${maxGames}/${maxGames} Complete`}
           </div>
         </div>
 
@@ -299,13 +330,49 @@ export function App() {
             </div>
           </div>
 
+          <div className="team-select-row">
+            <label className="team-select-label blue">
+              Blue Side Team
+              <select
+                id="blue-team-select"
+                aria-label="Blue Side Team"
+                value={draft.blueTeam}
+                onChange={(e) => bindTeam('BLUE', e.target.value)}
+              >
+                {teamOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button id="btn-swap-teams" type="button" onClick={handleSwapTeams} style={{ marginTop: 15 }}>
+              ⇄ Swap
+            </button>
+            <label className="team-select-label red">
+              Red Side Team
+              <select
+                id="red-team-select"
+                aria-label="Red Side Team"
+                value={draft.redTeam}
+                onChange={(e) => bindTeam('RED', e.target.value)}
+              >
+                {teamOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           <div className="draft-sides">
             <div className="side-box blue">
               <div className="side-title">
                 <span>BLUE · {draft.blueTeam}</span>
                 <span>{draft.bluePicks.length}/5 Picks</span>
               </div>
-              <div style={{ fontSize: 11.5, color: '#64748b' }}>Bans ({draft.blueBans.length}/5):</div>
+              <div style={{ fontSize: 11.5, color: '#475569' }}>Bans ({draft.blueBans.length}/5):</div>
               <div className="slot-list">
                 {draft.blueBans.length ? (
                   draft.blueBans.map((id) => (
@@ -314,7 +381,7 @@ export function App() {
                     </span>
                   ))
                 ) : (
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>—</span>
+                  <span className="muted-empty">—</span>
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: '#0369a1', marginTop: 8, fontWeight: 600 }}>Picks:</div>
@@ -326,7 +393,7 @@ export function App() {
                     </span>
                   ))
                 ) : (
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>Waiting for picks…</span>
+                  <span className="muted-empty">Waiting for picks…</span>
                 )}
               </div>
             </div>
@@ -336,7 +403,7 @@ export function App() {
                 <span>RED · {draft.redTeam}</span>
                 <span>{draft.redPicks.length}/5 Picks</span>
               </div>
-              <div style={{ fontSize: 11.5, color: '#64748b' }}>Bans ({draft.redBans.length}/5):</div>
+              <div style={{ fontSize: 11.5, color: '#475569' }}>Bans ({draft.redBans.length}/5):</div>
               <div className="slot-list">
                 {draft.redBans.length ? (
                   draft.redBans.map((id) => (
@@ -345,7 +412,7 @@ export function App() {
                     </span>
                   ))
                 ) : (
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>—</span>
+                  <span className="muted-empty">—</span>
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: '#b91c1c', marginTop: 8, fontWeight: 600 }}>Picks:</div>
@@ -357,7 +424,7 @@ export function App() {
                     </span>
                   ))
                 ) : (
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>Waiting for picks…</span>
+                  <span className="muted-empty">Waiting for picks…</span>
                 )}
               </div>
             </div>
@@ -389,8 +456,16 @@ export function App() {
             </button>
           </div>
 
-          {draftError && <div className="banner err">{draftError}</div>}
-          {briefNotice && <div className="banner ok">{briefNotice}</div>}
+          {draftError && (
+            <div className="banner err" role="alert">
+              {draftError}
+            </div>
+          )}
+          {briefNotice && (
+            <div className="banner ok" role="status" aria-live="polite">
+              {briefNotice}
+            </div>
+          )}
 
           <div className="toolbar" style={{ marginTop: 10 }}>
             <input
@@ -438,47 +513,69 @@ export function App() {
           <div className="card-head">
             <h2>2. Next-Turn EV Advisor &amp; Fearless Scarcity</h2>
             <span className={`pill ${nextTurn?.side === 'RED' ? 'red' : 'blue'}`}>
-              {nextTurn ? `${nextTurn.side} ${nextTurn.action} (${draft.stepIndex + 1}/${PRO_DRAFT_SEQUENCE.length})` : 'Game Locked'}
+              {nextTurn
+                ? `${nextTurn.side} ${nextTurn.action} (${draft.stepIndex + 1}/${PRO_DRAFT_SEQUENCE.length})`
+                : 'Game Locked'}
             </span>
           </div>
 
-          {recommendations.length ? (
+          {nextTurn === null ? (
+            draft.gameNumber < maxGames ? (
+              <div className="banner ok" role="status">
+                All 20 steps complete! Click{' '}
+                <strong>Lock &amp; Start Fearless Game {draft.gameNumber + 1}</strong> to carry all 10 picked champions
+                into the Fearless lockout pool and swap sides.
+              </div>
+            ) : (
+              <div className="banner ok" role="status">
+                Final Game {maxGames}/{maxGames} complete! Export your Markdown <strong>Coach Brief (.md)</strong> or
+                click <strong>Reset</strong> to start a new {draft.seriesFormat} series.
+              </div>
+            )
+          ) : recommendations.length ? (
             <div className="rec-list">
-              {recommendations.map((rec, idx) => (
-                <div key={rec.championId} className="rec-item">
-                  <div>
-                    <strong>
-                      #{idx + 1} {rec.championName}{' '}
-                      <span style={{ fontWeight: 500, color: '#475569', fontSize: 12 }}>
-                        ({rec.roles.join('/')})
-                      </span>
-                    </strong>
-                    <div className="rec-meta">{rec.rationale}</div>
+              {recommendations.map((rec, idx) => {
+                const isNeg = rec.deltaWinProbPct < 0;
+                const sign = rec.deltaWinProbPct >= 0 ? '+' : '';
+                const evLabel =
+                  rec.action === 'PICK'
+                    ? `${sign}${rec.deltaWinProbPct.toFixed(2)}%`
+                    : `Deny ${sign}${rec.deltaWinProbPct.toFixed(2)}%`;
+                return (
+                  <div key={rec.championId} className="rec-item">
+                    <div>
+                      <strong>
+                        #{idx + 1} {rec.championName}{' '}
+                        <span style={{ fontWeight: 500, color: '#475569', fontSize: 12 }}>
+                          ({rec.roles.join('/')})
+                        </span>
+                      </strong>
+                      <div className="rec-meta">{rec.rationale}</div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className={`rec-ev ${isNeg ? 'neg' : ''}`}>{evLabel}</span>
+                      <button type="button" onClick={() => handleApplyChampion(rec.championId)}>
+                        {rec.action}
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span className="rec-ev">
-                      {rec.action === 'PICK' ? (rec.deltaWinProbPct >= 0 ? '+' : '') : 'Deny +'}
-                      {rec.deltaWinProbPct.toFixed(2)}%
-                    </span>
-                    <button type="button" onClick={() => handleApplyChampion(rec.championId)}>
-                      {rec.action}
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            <div className="banner ok">
-              All 20 steps complete! Click <strong>Lock &amp; Start Fearless Game {Math.min(draft.gameNumber + 1, maxGames)}</strong> to carry all 10 picked champions into the Fearless lockout pool and swap sides.
+            <div className="banner warn" role="alert">
+              No eligible champions remain for this step. Reset or undo to continue.
             </div>
           )}
 
           <div style={{ marginTop: 14 }}>
-            <strong style={{ fontSize: 13 }}>Fearless Role Pool Depletion ({draft.fearlessLocked.length} locked across series)</strong>
+            <strong style={{ fontSize: 13 }}>
+              Fearless Role Pool Depletion ({draft.fearlessLocked.length} locked across series)
+            </strong>
             <div className="role-bars">
               {ROLES.map((r) => {
                 const st = poolStats[r];
-                const isLow = st.remaining <= 4;
+                const isLow = st.remaining <= 5;
                 return (
                   <div key={r} className={`role-pill ${isLow ? 'low' : ''}`}>
                     <div style={{ fontWeight: 700 }}>{r}</div>
@@ -494,18 +591,23 @@ export function App() {
           <div style={{ marginTop: 14, fontSize: 12.5 }}>
             <div>
               <strong>Synergies:</strong>{' '}
-              {[...breakdown.blueSynergies.map((s) => `B: ${s}`), ...breakdown.redSynergies.map((s) => `R: ${s}`)].join(' | ') ||
-                'None active yet'}
+              {[...breakdown.blueSynergies.map((s) => `B: ${s}`), ...breakdown.redSynergies.map((s) => `R: ${s}`)].join(
+                ' | ',
+              ) || 'None active yet'}
             </div>
             <div style={{ marginTop: 4 }}>
               <strong>Counters:</strong>{' '}
-              {[...breakdown.blueCounters.map((s) => `B: ${s}`), ...breakdown.redCounters.map((s) => `R: ${s}`)].join(' | ') ||
-                'None active yet'}
+              {[...breakdown.blueCounters.map((s) => `B: ${s}`), ...breakdown.redCounters.map((s) => `R: ${s}`)].join(
+                ' | ',
+              ) || 'None active yet'}
             </div>
             {(breakdown.blueCompWarnings.length > 0 || breakdown.redCompWarnings.length > 0) && (
-              <div className="banner warn">
+              <div className="banner warn" role="status">
                 <strong>Composition Alerts:</strong>{' '}
-                {[...breakdown.blueCompWarnings.map((w) => `Blue — ${w}`), ...breakdown.redCompWarnings.map((w) => `Red — ${w}`)].join(' · ')}
+                {[
+                  ...breakdown.blueCompWarnings.map((w) => `Blue — ${w}`),
+                  ...breakdown.redCompWarnings.map((w) => `Red — ${w}`),
+                ].join(' · ')}
               </div>
             )}
           </div>
@@ -522,7 +624,7 @@ export function App() {
           <table>
             <thead>
               <tr>
-                <th>Team</th>
+                <th>Team &amp; Bind</th>
                 <th>Record</th>
                 <th>Avg GD@15</th>
                 <th>1st Drag / Baron</th>
@@ -536,14 +638,45 @@ export function App() {
               {macroReports.map((t) => (
                 <tr key={t.teamName}>
                   <td>
-                    <strong>{t.teamName}</strong>
+                    <div>
+                      <strong>{t.teamName}</strong>
+                    </div>
+                    <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+                      <button
+                        type="button"
+                        className="mini-btn"
+                        onClick={() => bindTeam('BLUE', t.teamName)}
+                        aria-label={`Set ${t.teamName} as Blue side`}
+                      >
+                        → Blue
+                      </button>
+                      <button
+                        type="button"
+                        className="mini-btn"
+                        onClick={() => bindTeam('RED', t.teamName)}
+                        aria-label={`Set ${t.teamName} as Red side`}
+                      >
+                        → Red
+                      </button>
+                    </div>
                   </td>
                   <td style={{ fontFamily: 'var(--mono)' }}>
                     {t.wins}-{t.gamesPlayed - t.wins} ({t.winRatePct}%)
                   </td>
-                  <td style={{ fontFamily: 'var(--mono)', color: t.avgGoldDiff15m >= 0 ? '#047857' : '#b91c1c' }}>
-                    {t.avgGoldDiff15m >= 0 ? '+' : ''}
-                    {t.avgGoldDiff15m}g
+                  <td
+                    style={{
+                      fontFamily: 'var(--mono)',
+                      color:
+                        t.avgGoldDiff15m === null
+                          ? '#475569'
+                          : t.avgGoldDiff15m >= 0
+                            ? '#047857'
+                            : '#b91c1c',
+                    }}
+                  >
+                    {t.avgGoldDiff15m === null
+                      ? 'N/A'
+                      : `${t.avgGoldDiff15m >= 0 ? '+' : ''}${t.avgGoldDiff15m}g`}
                   </td>
                   <td style={{ fontFamily: 'var(--mono)' }}>
                     {t.firstDragonRatePct}% / {t.firstBaronRatePct}%
@@ -558,7 +691,8 @@ export function App() {
                       <strong>Picks:</strong> {t.topPriorityPicks.slice(0, 3).map(([c, n]) => `${c}(${n})`).join(', ')}
                     </div>
                     <div style={{ color: '#475569' }}>
-                      <strong>Banned vs:</strong> {t.mostBannedAgainst.slice(0, 3).map(([c, n]) => `${c}(${n})`).join(', ')}
+                      <strong>Banned vs:</strong>{' '}
+                      {t.mostBannedAgainst.slice(0, 3).map(([c, n]) => `${c}(${n})`).join(', ') || '—'}
                     </div>
                   </td>
                 </tr>
@@ -569,7 +703,9 @@ export function App() {
 
         <div className="grid-2" style={{ marginTop: 14, marginBottom: 0 }}>
           <div>
-            <strong style={{ fontSize: 13 }}>Import Custom GRID Series State JSON (File Download / GraphQL Export)</strong>
+            <strong style={{ fontSize: 13 }}>
+              Import Custom GRID Series State JSON (File Download / GraphQL Export)
+            </strong>
             <textarea
               aria-label="Paste GRID Series State JSON"
               placeholder='Paste GRID JSON (e.g. {"series":[...]} or {"data":{"seriesState":{...}}})'
@@ -584,7 +720,9 @@ export function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setSeriesList(loadSampleGridSeries());
+                  const sample = loadSampleGridSeries();
+                  setSeriesList(sample);
+                  syncDraftTeamsToSeries(sample);
                   setDatasetSource('Built-in Synthetic GRID Benchmark (3 Bo3 Scrims · 5 Games)');
                   setGridMsg({ tone: 'ok', text: 'Restored built-in synthetic benchmark dataset.' });
                 }}
@@ -618,9 +756,19 @@ export function App() {
             <button type="button" onClick={handleLiveGridQuery} disabled={gridBusy}>
               {gridBusy ? 'Querying GRID GraphQL…' : 'Fetch Live GRID Series State'}
             </button>
-            {gridMsg && <div className={`banner ${gridMsg.tone}`}>{gridMsg.text}</div>}
           </div>
         </div>
+
+        {gridMsg && (
+          <div
+            className={`banner ${gridMsg.tone}`}
+            role={gridMsg.tone === 'err' ? 'alert' : 'status'}
+            aria-live="polite"
+            style={{ marginTop: 12 }}
+          >
+            {gridMsg.text}
+          </div>
+        )}
       </section>
 
       <section id="methodology-scope" className="card">
@@ -630,13 +778,24 @@ export function App() {
         </div>
         <div style={{ fontSize: 13, color: '#334155', display: 'grid', gap: 6 }}>
           <div>
-            <strong>Explainable Quantitative Model:</strong> Win probability is computed transparently via sigmoid log-odds across 5 explicit components (Side Prior, Meta Base, Duo Synergy, Counter Matchups, and Composition Balance), mirrored identically between the Python 3.12 CLI package (<code>fearless_pulse/</code>) and browser engine (<code>src/draftEngine.ts</code>).
+            <strong>Explainable Quantitative Model:</strong> Win probability is computed transparently via sigmoid
+            log-odds across 5 explicit components (Side Prior, Meta Base, Duo Synergy, Counter Matchups, and Composition
+            Balance), mirrored identically between the Python 3.12 CLI package (<code>fearless_pulse/</code>) and browser
+            engine (<code>src/draftEngine.ts</code>) with exact augmenting-path flex role matching across 75 pro-meta
+            champions.
           </div>
           <div>
-            <strong>Honest Data &amp; Riot IP Scope:</strong> Default scouting tables use a clearly labeled <em>Synthetic Benchmark Scrim Dataset</em> structured in official GRID Series State schema; coaches can import genuine GRID exports or query GRID Open Access directly with their own memory-only API key. FearlessPulse is an independent open-source analytics tool with zero copyrighted Riot Games artwork or logos.
+            <strong>Honest Data &amp; Riot IP Scope:</strong> Default scouting tables use a clearly labeled{' '}
+            <em>Synthetic Benchmark Scrim Dataset</em> structured in official GRID Series State schema; coaches can
+            import genuine GRID GraphQL/JSON exports (supporting official <code>objectives</code> arrays,{' '}
+            <code>draftActions</code>, <code>won</code>, and <code>netWorth</code>) or query GRID Open Access directly
+            with a memory-only API key. FearlessPulse is an independent open-source analytics tool with zero copyrighted
+            Riot Games artwork or logos.
           </div>
           <div>
-            <strong>JetBrains Tooling:</strong> The Python quantitative core is analyzed in GitHub Actions CI by JetBrains&apos; official open-source <code>jetbrains/qodana-python-community</code> linter (<code>qodana.yaml</code>) and structured natively for JetBrains PyCharm / WebStorm workflows.
+            <strong>JetBrains Tooling:</strong> The Python quantitative core is analyzed in GitHub Actions CI by
+            JetBrains&apos; official open-source <code>jetbrains/qodana-python-community:2024.3</code> linter (
+            <code>qodana.yaml</code>, 0-problem gate) and structured natively for JetBrains PyCharm / WebStorm workflows.
           </div>
         </div>
       </section>

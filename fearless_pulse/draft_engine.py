@@ -85,7 +85,7 @@ class DraftState:
     series_format: str = "Bo5"
     game_number: int = 1
     blue_team: str = "Cloud9 Benchmark"
-    red_team: str = "Opponent"
+    red_team: str = "Apex Tempo"
     fearless_locked: List[str] = field(default_factory=list)
     blue_bans: List[str] = field(default_factory=list)
     red_bans: List[str] = field(default_factory=list)
@@ -104,7 +104,13 @@ class DraftState:
         return PRO_DRAFT_SEQUENCE[self.step_index]
 
     def unavailable_ids(self) -> Set[str]:
-        return set(self.fearless_locked) | set(self.blue_bans) | set(self.red_bans) | set(self.blue_picks) | set(self.red_picks)
+        return (
+            set(self.fearless_locked)
+            | set(self.blue_bans)
+            | set(self.red_bans)
+            | set(self.blue_picks)
+            | set(self.red_picks)
+        )
 
 
 @dataclass(frozen=True)
@@ -144,8 +150,10 @@ def _sigmoid(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-x))
 
 
-def _round4(x: float) -> float:
-    val = round(x, 4)
+def _round_half_up(x: float, ndigits: int) -> float:
+    """Half-toward-+infinity rounding matching JavaScript Math.floor(x * 10^n + 0.5) / 10^n."""
+    factor = 10 ** ndigits
+    val = math.floor(x * factor + 0.5) / factor
     return 0.0 if val == 0.0 else val
 
 
@@ -220,7 +228,8 @@ class DraftEngine:
                 next_state.red_picks.append(champion_id)
         return next_state
 
-    def advance_fearless_game(self, completed_state: DraftState, swap_sides: bool = True) -> DraftState:
+    @staticmethod
+    def advance_fearless_game(completed_state: DraftState, swap_sides: bool = True) -> DraftState:
         """Advance to the next game in a Bo3/Bo5 series, locking all previously picked champions."""
         max_games = 3 if completed_state.series_format == "Bo3" else 5
         if completed_state.game_number >= max_games:
@@ -244,7 +253,7 @@ class DraftEngine:
         )
 
     def role_coverage(self, picks: Sequence[str]) -> Set[str]:
-        """Compute a valid greedy/backtracking maximum role assignment for a partial or full comp."""
+        """Compute a maximum-cardinality role assignment for a partial or full comp."""
         champs = [self.get_champion(cid) for cid in picks]
         best_roles: Set[str] = set()
 
@@ -252,7 +261,7 @@ class DraftEngine:
             nonlocal best_roles
             if len(used) > len(best_roles):
                 best_roles = set(used)
-            if idx == len(champs) or len(best_roles) == len(champs):
+            if idx == len(champs) or len(best_roles) == min(len(champs), len(ROLES)):
                 return
             for r in champs[idx].roles:
                 if r not in used:
@@ -269,22 +278,27 @@ class DraftEngine:
         return tuple(r for r in ROLES if r not in covered)
 
     def _comp_balance_score(self, picks: Sequence[str]) -> Tuple[float, Tuple[str, ...]]:
-        if len(picks) < 3:
+        if not picks:
             return 0.0, ()
         champs = [self.get_champion(cid) for cid in picks]
         score = 0.0
         warnings: List[str] = []
 
-        # 1. Role feasibility check
-        covered = self.role_coverage(picks)
-        if len(covered) < len(picks):
-            score -= 0.25 * (len(picks) - len(covered))
-            warnings.append("Duplicate role overlap reduces lane efficiency")
+        # 1. Pick Phase 1 flex-concealment bonus (retained smoothly across picks 1..5)
+        phase1_flex = sum(1 for c in champs[:3] if len(c.roles) >= 2)
+        score += 0.03 * phase1_flex
 
-        # 2. Damage diversity check (applies when 3+ picks are locked)
-        ap_weight = sum(1.0 if c.damage == "AP" else (0.5 if c.damage == "MIXED" else 0.0) for c in champs)
-        ad_weight = sum(1.0 if c.damage == "AD" else (0.5 if c.damage == "MIXED" else 0.0) for c in champs)
+        # 2. Role feasibility check (triggers immediately from 2+ picks)
+        if len(picks) >= 2:
+            covered = self.role_coverage(picks)
+            if len(covered) < len(picks):
+                score -= 0.25 * (len(picks) - len(covered))
+                warnings.append("Duplicate role overlap reduces lane efficiency")
+
+        # 3. Damage diversity & engage/frontline floors (4+ picks)
         if len(picks) >= 4:
+            ap_weight = sum(1.0 if c.damage == "AP" else (0.5 if c.damage == "MIXED" else 0.0) for c in champs)
+            ad_weight = sum(1.0 if c.damage == "AD" else (0.5 if c.damage == "MIXED" else 0.0) for c in champs)
             if ap_weight < 1.0:
                 score -= 0.16
                 warnings.append("Low magic damage (easy armor stacking)")
@@ -294,10 +308,8 @@ class DraftEngine:
             else:
                 score += 0.05
 
-        # 3. Engage & Frontline floor check
-        max_engage = max(c.engage for c in champs)
-        max_frontline = max(c.frontline for c in champs)
-        if len(picks) >= 4:
+            max_engage = max(c.engage for c in champs)
+            max_frontline = max(c.frontline for c in champs)
             if max_engage < 7:
                 score -= 0.12
                 warnings.append("Weak primary engage (hard to force Baron/Dragon setups)")
@@ -307,11 +319,6 @@ class DraftEngine:
             if max_engage >= 8 and max_frontline >= 8:
                 score += 0.06
 
-        # 4. Flex concealment bonus during Pick Phase 1 (<= 3 picks)
-        if len(picks) <= 3:
-            flex_count = sum(1 for c in champs if len(c.roles) >= 2)
-            score += 0.03 * flex_count
-
         return score, tuple(warnings)
 
     def evaluate_draft(
@@ -320,15 +327,16 @@ class DraftEngine:
         red_picks: Sequence[str],
     ) -> WinProbBreakdown:
         """Evaluate Blue vs Red draft win probability via transparent 5-term log-odds decomposition."""
-        blue_champs = [self.get_champion(cid) for cid in blue_picks]
-        red_champs = [self.get_champion(cid) for cid in red_picks]
         blue_set = set(blue_picks)
         red_set = set(red_picks)
+        if len(blue_set) != len(blue_picks) or len(red_set) != len(red_picks) or (blue_set & red_set):
+            raise ValueError("Duplicate champion detected within or across Blue/Red picks.")
+
+        blue_champs = [self.get_champion(cid) for cid in blue_picks]
+        red_champs = [self.get_champion(cid) for cid in red_picks]
 
         # 1. Base role meta ratings
-        base_blue = sum(c.base_rating for c in blue_champs)
-        base_red = sum(c.base_rating for c in red_champs)
-        base_delta = base_blue - base_red
+        base_delta = sum(c.base_rating for c in blue_champs) - sum(c.base_rating for c in red_champs)
 
         # 2. Duo synergies
         syn_blue = 0.0
@@ -358,27 +366,27 @@ class DraftEngine:
                 red_ctr_tags.append(f"{edge.winner}>{edge.loser} ({edge.reason})")
         ctr_delta = ctr_blue - ctr_red
 
-        # 4. Composition balance (damage profile, engage, frontline, flex)
+        # 4. Composition balance (flex concealment, role feasibility, damage, engage/frontline)
         comp_blue, blue_warns = self._comp_balance_score(blue_picks)
         comp_red, red_warns = self._comp_balance_score(red_picks)
         comp_delta = comp_blue - comp_red
 
         total_logit = BLUE_SIDE_PRIOR_LOGIT + base_delta + syn_delta + ctr_delta + comp_delta
-        blue_prob = _sigmoid(total_logit)
-        red_prob = 1.0 - blue_prob
+        blue_prob_rounded = _round_half_up(_sigmoid(total_logit), 4)
+        red_prob_rounded = _round_half_up(1.0 - blue_prob_rounded, 4)
 
         blue_flex = tuple(c.name for c in blue_champs if len(c.roles) >= 2)
         red_flex = tuple(c.name for c in red_champs if len(c.roles) >= 2)
 
         return WinProbBreakdown(
-            blue_win_prob=_round4(blue_prob),
-            red_win_prob=_round4(red_prob),
-            total_logit=_round4(total_logit),
-            side_prior_logit=_round4(BLUE_SIDE_PRIOR_LOGIT),
-            base_delta_logit=_round4(base_delta),
-            synergy_delta_logit=_round4(syn_delta),
-            counter_delta_logit=_round4(ctr_delta),
-            comp_balance_delta_logit=_round4(comp_delta),
+            blue_win_prob=blue_prob_rounded,
+            red_win_prob=red_prob_rounded,
+            total_logit=_round_half_up(total_logit, 4),
+            side_prior_logit=_round_half_up(BLUE_SIDE_PRIOR_LOGIT, 4),
+            base_delta_logit=_round_half_up(base_delta, 4),
+            synergy_delta_logit=_round_half_up(syn_delta, 4),
+            counter_delta_logit=_round_half_up(ctr_delta, 4),
+            comp_balance_delta_logit=_round_half_up(comp_delta, 4),
             blue_synergies=tuple(blue_syn_tags),
             red_synergies=tuple(red_syn_tags),
             blue_counters=tuple(blue_ctr_tags),
@@ -389,6 +397,16 @@ class DraftEngine:
             red_comp_warnings=red_warns,
         )
 
+    def _compatible_candidates(self, existing_picks: Sequence[str], candidates: List[Champion]) -> List[Champion]:
+        """Use exact bipartite role-matching augmentation so flex picks can reassign freely."""
+        base_cov = len(self.role_coverage(existing_picks))
+        if base_cov >= len(ROLES):
+            return candidates
+        compatible = [
+            c for c in candidates if len(self.role_coverage(list(existing_picks) + [c.id])) > base_cov
+        ]
+        return compatible if compatible else candidates
+
     def recommend_next(self, state: DraftState, top_k: int = 5) -> List[PickRecommendation]:
         """Rank the top-K highest-EV next picks (or highest-threat opponent bans) under Fearless lockouts."""
         turn = state.next_turn
@@ -397,6 +415,8 @@ class DraftEngine:
         side, action = turn
         unavailable = state.unavailable_ids()
         candidates = [c for cid, c in self.champions.items() if cid not in unavailable]
+        if not candidates:
+            return []
 
         baseline = self.evaluate_draft(state.blue_picks, state.red_picks)
         base_side_prob = baseline.blue_win_prob if side == "BLUE" else baseline.red_win_prob
@@ -404,16 +424,13 @@ class DraftEngine:
         scored: List[PickRecommendation] = []
         if action == "PICK":
             own_picks = state.blue_picks if side == "BLUE" else state.red_picks
-            needed_roles = set(self.missing_roles(own_picks))
-            for c in candidates:
-                # Filter to champions that can fill an open role slot
-                if needed_roles and not (set(c.roles) & needed_roles):
-                    continue
+            pool = self._compatible_candidates(own_picks, candidates)
+            for c in pool:
                 new_blue = list(state.blue_picks) + ([c.id] if side == "BLUE" else [])
                 new_red = list(state.red_picks) + ([c.id] if side == "RED" else [])
                 ev = self.evaluate_draft(new_blue, new_red)
                 proj_prob = ev.blue_win_prob if side == "BLUE" else ev.red_win_prob
-                delta_pct = round((proj_prob - base_side_prob) * 100.0, 2)
+                delta_pct = _round_half_up((proj_prob - base_side_prob) * 100.0, 2)
 
                 reasons: List[str] = []
                 new_syns = ev.blue_synergies if side == "BLUE" else ev.red_synergies
@@ -439,24 +456,26 @@ class DraftEngine:
                         action="PICK",
                         side=side,
                         delta_win_prob_pct=delta_pct,
-                        projected_side_win_prob_pct=round(proj_prob * 100.0, 2),
+                        projected_side_win_prob_pct=_round_half_up(proj_prob * 100.0, 2),
                         rationale=" · ".join(reasons[:2]),
                         is_flex=len(c.roles) >= 2,
                     )
                 )
         else:
-            # BAN: rank champions that would give the OPPONENT the biggest positive swing if picked
             opp_side = "RED" if side == "BLUE" else "BLUE"
             opp_picks = state.red_picks if side == "BLUE" else state.blue_picks
-            opp_needed = set(self.missing_roles(opp_picks))
             opp_base_prob = baseline.red_win_prob if side == "BLUE" else baseline.blue_win_prob
-            for c in candidates:
-                if opp_needed and not (set(c.roles) & opp_needed):
-                    continue
+            pool = self._compatible_candidates(opp_picks, candidates)
+            for c in pool:
                 hyp_blue = list(state.blue_picks) + ([c.id] if opp_side == "BLUE" else [])
                 hyp_red = list(state.red_picks) + ([c.id] if opp_side == "RED" else [])
                 ev = self.evaluate_draft(hyp_blue, hyp_red)
-                opp_gain_pct = round(((ev.blue_win_prob if opp_side == "BLUE" else ev.red_win_prob) - opp_base_prob) * 100.0, 2)
+                opp_proj = ev.blue_win_prob if opp_side == "BLUE" else ev.red_win_prob
+                opp_gain_pct = _round_half_up((opp_proj - opp_base_prob) * 100.0, 2)
+                if opp_gain_pct >= 0.0:
+                    ban_rationale = f"Denies +{opp_gain_pct:.2f}% opponent EV ({'/'.join(c.roles)} · {c.damage})"
+                else:
+                    ban_rationale = f"Low-threat ban ({opp_gain_pct:.2f}% opp EV · {'/'.join(c.roles)} · {c.damage})"
                 scored.append(
                     PickRecommendation(
                         champion_id=c.id,
@@ -465,8 +484,8 @@ class DraftEngine:
                         action="BAN",
                         side=side,
                         delta_win_prob_pct=opp_gain_pct,
-                        projected_side_win_prob_pct=round(base_side_prob * 100.0, 2),
-                        rationale=f"Denies +{opp_gain_pct:.2f}% opponent EV ({'/'.join(c.roles)} · {c.damage})",
+                        projected_side_win_prob_pct=_round_half_up(base_side_prob * 100.0, 2),
+                        rationale=ban_rationale,
                         is_flex=len(c.roles) >= 2,
                     )
                 )

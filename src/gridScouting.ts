@@ -16,7 +16,7 @@ export interface NormalizedTeamGame {
   name: string;
   side: string;
   totalGold: number;
-  goldAt15m: number;
+  goldAt15m: number | null;
   firstDragon: boolean;
   firstBaron: boolean;
   bans: string[];
@@ -47,7 +47,7 @@ export interface TeamMacroReport {
   gamesPlayed: number;
   wins: number;
   winRatePct: number;
-  avgGoldDiff15m: number;
+  avgGoldDiff15m: number | null;
   firstDragonRatePct: number;
   firstBaronRatePct: number;
   avgDragons: number;
@@ -61,41 +61,127 @@ export interface TeamMacroReport {
   mostBannedAgainst: [string, number][];
 }
 
-function round1(x: number): number {
-  const v = Math.round(x * 10) / 10;
+function roundHalfUp(x: number, ndigits: number): number {
+  const factor = 10 ** ndigits;
+  const v = Math.floor(x * factor + 0.5) / factor;
   return v === 0 ? 0 : v;
 }
 
-function round2(x: number): number {
-  const v = Math.round(x * 100) / 100;
-  return v === 0 ? 0 : v;
+function cmpCodepoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function safeOptInt(val: unknown): number | null {
+  if (val === null || val === undefined || typeof val === 'boolean') return null;
+  if (typeof val === 'number') return Number.isFinite(val) ? Math.trunc(val) : null;
+  if (typeof val === 'string') {
+    const s = val.trim();
+    if (!s) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? Math.trunc(n) : null;
+  }
+  return null;
+}
+
+function safeInt(val: unknown, fallback = 0): number {
+  const parsed = safeOptInt(val);
+  return parsed === null ? fallback : parsed;
 }
 
 function extractSeriesList(payload: unknown): Record<string, unknown>[] {
   if (Array.isArray(payload)) {
-    return payload.filter((s): s is Record<string, unknown> => !!s && typeof s === 'object' && Array.isArray((s as any).games));
+    return payload.filter((s): s is Record<string, unknown> => isRecord(s) && Array.isArray(s.games));
   }
-  if (!payload || typeof payload !== 'object') {
+  if (!isRecord(payload)) {
     throw new Error('GRID payload must be a JSON object or array of series.');
   }
-  const obj = payload as Record<string, unknown>;
-  if (obj.data && typeof obj.data === 'object') {
-    const inner = obj.data as Record<string, unknown>;
-    if (Array.isArray(inner.series)) return inner.series as Record<string, unknown>[];
-    if (inner.series && typeof inner.series === 'object') return [inner.series as Record<string, unknown>];
-    if (inner.seriesState && typeof inner.seriesState === 'object') return [inner.seriesState as Record<string, unknown>];
+  if (isRecord(payload.data)) {
+    const inner = payload.data;
+    if (Array.isArray(inner.series)) return inner.series.filter(isRecord);
+    if (isRecord(inner.series)) return [inner.series];
+    if (isRecord(inner.seriesState)) return [inner.seriesState];
   }
-  if (Array.isArray(obj.series)) return obj.series as Record<string, unknown>[];
-  if (obj.series && typeof obj.series === 'object') return [obj.series as Record<string, unknown>];
-  if (Array.isArray(obj.games)) return [obj];
+  if (Array.isArray(payload.series)) return payload.series.filter(isRecord);
+  if (isRecord(payload.series)) return [payload.series];
+  if (Array.isArray(payload.games)) return [payload];
   throw new Error('Unrecognized GRID Series State structure: missing `games` or `series`.');
 }
 
-function readObjCount(node: unknown): number {
-  if (node && typeof node === 'object' && 'count' in node) {
-    return Math.trunc(Number((node as Record<string, unknown>).count) || 0);
+function parseObjectives(rawObj: unknown): {
+  dragons: number;
+  barons: number;
+  towers: number;
+  voidgrubs: number;
+  firstDragon: boolean | null;
+  firstBaron: boolean | null;
+} {
+  let dragons = 0;
+  let barons = 0;
+  let towers = 0;
+  let voidgrubs = 0;
+  let firstDragon: boolean | null = null;
+  let firstBaron: boolean | null = null;
+
+  if (Array.isArray(rawObj)) {
+    for (const item of rawObj) {
+      if (!isRecord(item)) continue;
+      const otype = String(item.type ?? item.id ?? '').toLowerCase();
+      const cnt = safeInt(item.completionCount !== undefined ? item.completionCount : item.count, 0);
+      const cf = item.completedFirst;
+      if (otype.includes('dragon') || otype.includes('drake')) {
+        dragons += cnt;
+        if (cf === true) firstDragon = true;
+      } else if (otype.includes('baron') || otype.includes('nashor')) {
+        barons += cnt;
+        if (cf === true) firstBaron = true;
+      } else if (otype.includes('tower') || otype.includes('turret')) {
+        towers += cnt;
+      } else if (otype.includes('grub') || otype.includes('horde')) {
+        voidgrubs += cnt;
+      }
+    }
+    return { dragons, barons, towers, voidgrubs, firstDragon, firstBaron };
   }
-  return Math.trunc(Number(node) || 0);
+
+  if (isRecord(rawObj)) {
+    const dictCnt = (key: string): number => {
+      const node = rawObj[key];
+      if (isRecord(node)) {
+        return safeInt(node.completionCount !== undefined ? node.completionCount : node.count, 0);
+      }
+      return safeInt(node, 0);
+    };
+    dragons = dictCnt('dragons');
+    barons = dictCnt('barons');
+    towers = dictCnt('towers');
+    voidgrubs = dictCnt('voidgrubs');
+  }
+
+  return { dragons, barons, towers, voidgrubs, firstDragon, firstBaron };
+}
+
+function extractBansFromDraftActions(draftActions: unknown, teamId: string, teamName: string): string[] {
+  if (!Array.isArray(draftActions)) return [];
+  const out: string[] = [];
+  for (const act of draftActions) {
+    if (!isRecord(act)) continue;
+    const atype = String(act.type ?? act.actionType ?? '').toLowerCase();
+    if (atype !== 'ban') continue;
+    const drafter = isRecord(act.drafter) ? act.drafter : null;
+    const dId = drafter ? String(drafter.id ?? '') : '';
+    const dName = drafter ? String(drafter.name ?? '') : '';
+    if ((teamId && dId === teamId) || (teamName && dName === teamName)) {
+      const draftable = isRecord(act.draftable) ? act.draftable : null;
+      const charObj = isRecord(act.character) ? act.character : null;
+      const cname = draftable?.name ?? charObj?.name;
+      if (cname) out.push(String(cname));
+    }
+  }
+  return out;
 }
 
 export function parseGridSeriesPayload(payload: unknown): NormalizedSeries[] {
@@ -104,75 +190,139 @@ export function parseGridSeriesPayload(payload: unknown): NormalizedSeries[] {
 
   const normalized: NormalizedSeries[] = [];
   rawSeries.forEach((s, idx) => {
-    const games = Array.isArray(s.games) ? (s.games as Record<string, unknown>[]) : [];
+    if (!isRecord(s)) return;
+    const games = Array.isArray(s.games) ? s.games : [];
     const normGames: NormalizedGame[] = [];
 
     games.forEach((g, gIdx) => {
-      const teams = Array.isArray(g.teams) ? (g.teams as Record<string, unknown>[]) : [];
-      if (teams.length !== 2) return;
+      if (!isRecord(g)) return;
+      const rawTeams = Array.isArray(g.teams) ? g.teams : [];
+      if (rawTeams.length !== 2 || !rawTeams.every(isRecord)) return;
 
-      const normTeams = teams.map((t) => {
-        const obj = (t.objectives && typeof t.objectives === 'object' ? t.objectives : {}) as Record<string, unknown>;
-        const dragons = readObjCount(obj.dragons);
-        const barons = readObjCount(obj.barons);
-        const towers = readObjCount(obj.towers);
-        const voidgrubs = readObjCount(obj.voidgrubs);
-        const bansRaw = Array.isArray(t.bans) ? t.bans : [];
-        const bans = bansRaw.map((b) =>
-          b && typeof b === 'object'
-            ? String((b as Record<string, unknown>).championId ?? (b as Record<string, unknown>).name ?? b)
-            : String(b),
-        );
-        const playersRaw = Array.isArray(t.players) ? (t.players as Record<string, unknown>[]) : [];
-        const players: NormalizedPlayer[] = playersRaw.map((p) => {
-          const ch = p.character && typeof p.character === 'object' ? (p.character as Record<string, unknown>).name : undefined;
-          return {
-            nickname: String(p.nickname ?? p.name ?? 'Player'),
-            role: String(p.role ?? 'FLEX').toUpperCase(),
-            championId: String(p.championId ?? ch ?? 'Unknown'),
-            gold: Math.trunc(Number(p.gold) || 0),
-            kills: Math.trunc(Number(p.kills) || 0),
-            deaths: Math.trunc(Number(p.deaths) || 0),
-            assists: Math.trunc(Number(p.assists) || 0),
-          };
-        });
-        const totalGold = Math.trunc(Number(t.totalGold) || 0);
+      const draftActions = g.draftActions;
+      const rawFirstDrag: (boolean | null)[] = [];
+      const rawFirstBaron: (boolean | null)[] = [];
+      const rawWon: (boolean | null)[] = [];
+
+      const parsedTeams = rawTeams.map((t, tIdx): NormalizedTeamGame => {
+        const obj = parseObjectives(t.objectives);
+        const teamId = String(t.id ?? '');
+        const teamName = String(t.name || `Team ${tIdx + 1}`);
+
+        let bans: string[] = [];
+        if (Array.isArray(t.bans)) {
+          for (const b of t.bans) {
+            if (b === null || b === undefined) continue;
+            if (isRecord(b)) {
+              const bName = b.championId ?? b.name;
+              if (bName) bans.push(String(bName));
+            } else {
+              bans.push(String(b));
+            }
+          }
+        }
+        if (!bans.length) {
+          bans = extractBansFromDraftActions(draftActions, teamId, teamName);
+        }
+
+        const players: NormalizedPlayer[] = [];
+        if (Array.isArray(t.players)) {
+          for (const p of t.players) {
+            if (!isRecord(p)) continue;
+            const charObj = isRecord(p.character) ? p.character : null;
+            const charName = charObj?.name;
+            const rawGold =
+              p.gold !== undefined && p.gold !== null
+                ? p.gold
+                : p.netWorth !== undefined && p.netWorth !== null
+                  ? p.netWorth
+                  : p.money;
+            const rawAssists = p.assists !== undefined && p.assists !== null ? p.assists : p.killAssistsGiven;
+            players.push({
+              nickname: String(p.nickname || p.name || 'Player'),
+              role: String(p.role || 'FLEX').toUpperCase(),
+              championId: String(p.championId || charName || 'Unknown'),
+              gold: safeInt(rawGold, 0),
+              kills: safeInt(p.kills, 0),
+              deaths: safeInt(p.deaths, 0),
+              assists: safeInt(rawAssists, 0),
+            });
+          }
+        }
+
+        const rawTotalGold =
+          t.totalGold !== undefined && t.totalGold !== null
+            ? t.totalGold
+            : t.netWorth !== undefined && t.netWorth !== null
+              ? t.netWorth
+              : t.money;
+        const playerGoldSum = players.reduce((acc, p) => acc + p.gold, 0);
+        const totalGold = safeInt(rawTotalGold, playerGoldSum);
+        const goldAt15m = safeOptInt(t.goldAt15m);
+
+        rawFirstDrag.push(typeof t.firstDragon === 'boolean' ? t.firstDragon : obj.firstDragon);
+        rawFirstBaron.push(typeof t.firstBaron === 'boolean' ? t.firstBaron : obj.firstBaron);
+        rawWon.push(typeof t.won === 'boolean' ? t.won : null);
+
         return {
-          name: String(t.name ?? 'Team'),
-          side: String(t.side ?? 'BLUE').toUpperCase(),
+          name: teamName,
+          side: String(t.side || (tIdx === 0 ? 'BLUE' : 'RED')).toUpperCase(),
           totalGold,
-          goldAt15m: Math.trunc(Number(t.goldAt15m ?? totalGold) || 0),
-          firstDragon: t.firstDragon !== undefined ? Boolean(t.firstDragon) : dragons > 0,
-          firstBaron: t.firstBaron !== undefined ? Boolean(t.firstBaron) : barons > 0,
+          goldAt15m,
+          firstDragon: false,
+          firstBaron: false,
           bans,
-          dragons,
-          barons,
-          towers,
-          voidgrubs,
+          dragons: obj.dragons,
+          barons: obj.barons,
+          towers: obj.towers,
+          voidgrubs: obj.voidgrubs,
           players,
         };
       }) as [NormalizedTeamGame, NormalizedTeamGame];
 
-      const winner = g.winner
-        ? String(g.winner)
-        : normTeams[0].totalGold >= normTeams[1].totalGold
-          ? normTeams[0].name
-          : normTeams[1].name;
+      if (rawFirstDrag[0] !== null || rawFirstDrag[1] !== null) {
+        parsedTeams[0].firstDragon = Boolean(rawFirstDrag[0]);
+        parsedTeams[1].firstDragon = Boolean(rawFirstDrag[1]) && !parsedTeams[0].firstDragon;
+      } else if (parsedTeams[0].dragons > 0 && parsedTeams[1].dragons === 0) {
+        parsedTeams[0].firstDragon = true;
+      } else if (parsedTeams[1].dragons > 0 && parsedTeams[0].dragons === 0) {
+        parsedTeams[1].firstDragon = true;
+      }
+
+      if (rawFirstBaron[0] !== null || rawFirstBaron[1] !== null) {
+        parsedTeams[0].firstBaron = Boolean(rawFirstBaron[0]);
+        parsedTeams[1].firstBaron = Boolean(rawFirstBaron[1]) && !parsedTeams[0].firstBaron;
+      } else if (parsedTeams[0].barons > 0 && parsedTeams[1].barons === 0) {
+        parsedTeams[0].firstBaron = true;
+      } else if (parsedTeams[1].barons > 0 && parsedTeams[0].barons === 0) {
+        parsedTeams[1].firstBaron = true;
+      }
+
+      let winner = String(g.winner ?? '').trim();
+      if (!winner) {
+        if (rawWon[0] === true && rawWon[1] !== true) winner = parsedTeams[0].name;
+        else if (rawWon[1] === true && rawWon[0] !== true) winner = parsedTeams[1].name;
+        else winner = parsedTeams[0].totalGold >= parsedTeams[1].totalGold ? parsedTeams[0].name : parsedTeams[1].name;
+      }
+
+      const clockObj = isRecord(g.clock) ? g.clock : null;
+      const rawDur = g.durationSec !== undefined && g.durationSec !== null ? g.durationSec : clockObj?.currentSeconds;
+      const durationSec = safeInt(rawDur, 1900);
 
       normGames.push({
-        id: String(g.id ?? `g${gIdx + 1}`),
-        durationSec: Math.trunc(Number(g.durationSec) || 1900),
-        finished: g.finished !== undefined ? Boolean(g.finished) : true,
+        id: String(g.id || `g${gIdx + 1}`),
+        durationSec,
+        finished: typeof g.finished === 'boolean' ? g.finished : true,
         winner,
-        teams: normTeams,
+        teams: parsedTeams,
       });
     });
 
     if (normGames.length) {
       normalized.push({
-        id: String(s.id ?? `series-${idx + 1}`),
-        tournament: String(s.tournament ?? 'Imported GRID Series'),
-        format: String(s.format ?? 'Bo3'),
+        id: String(s.id || `series-${idx + 1}`),
+        tournament: String(s.tournament || 'Imported GRID Series'),
+        format: String(s.format || 'Bo3'),
         games: normGames,
       });
     }
@@ -197,7 +347,7 @@ function shannonEntropy(counts: Map<string, number>): number {
       entropy -= p * Math.log2(p);
     }
   }
-  return round2(entropy);
+  return roundHalfUp(entropy, 2);
 }
 
 export function summarizeTeams(seriesList: readonly NormalizedSeries[]): TeamMacroReport[] {
@@ -205,6 +355,7 @@ export function summarizeTeams(seriesList: readonly NormalizedSeries[]): TeamMac
     games: number;
     wins: number;
     gd15Sum: number;
+    gd15Games: number;
     firstDrag: number;
     firstBaron: number;
     dragons: number;
@@ -233,6 +384,7 @@ export function summarizeTeams(seriesList: readonly NormalizedSeries[]): TeamMac
             games: 0,
             wins: 0,
             gd15Sum: 0,
+            gd15Games: 0,
             firstDrag: 0,
             firstBaron: 0,
             dragons: 0,
@@ -250,7 +402,10 @@ export function summarizeTeams(seriesList: readonly NormalizedSeries[]): TeamMac
         const won = game.winner === team.name;
         b.games += 1;
         b.wins += won ? 1 : 0;
-        b.gd15Sum += team.goldAt15m - opp.goldAt15m;
+        if (team.goldAt15m !== null && opp.goldAt15m !== null) {
+          b.gd15Sum += team.goldAt15m - opp.goldAt15m;
+          b.gd15Games += 1;
+        }
         b.firstDrag += team.firstDragon ? 1 : 0;
         b.firstBaron += team.firstBaron ? 1 : 0;
         b.dragons += team.dragons;
@@ -276,33 +431,35 @@ export function summarizeTeams(seriesList: readonly NormalizedSeries[]): TeamMac
   const reports: TeamMacroReport[] = [];
   for (const [teamName, b] of buckets.entries()) {
     const g = b.games;
-    const avgGd15 = round1(b.gd15Sum / g);
-    const avgGrubs = round2(b.voidgrubs / g);
-    const avgDrags = round2(b.dragons / g);
-    const earlyWr = b.earlyGames ? round1((b.earlyWins / b.earlyGames) * 100) : 0;
-    const lateWr = b.lateGames ? round1((b.lateWins / b.lateGames) * 100) : 0;
+    const avgGd15 = b.gd15Games ? roundHalfUp(b.gd15Sum / b.gd15Games, 1) : null;
+    const avgGrubs = roundHalfUp(b.voidgrubs / g, 2);
+    const avgDrags = roundHalfUp(b.dragons / g, 2);
+    const winRatePct = roundHalfUp((b.wins / g) * 100, 1);
+    const earlyWr = b.earlyGames ? roundHalfUp((b.earlyWins / b.earlyGames) * 100, 1) : 0;
+    const lateWr = b.lateGames ? roundHalfUp((b.lateWins / b.lateGames) * 100, 1) : 0;
 
     let macroArchetype = 'Reactive Mid-Game Counterpunch';
-    if (avgGrubs >= 3.5 && avgGd15 > 500) macroArchetype = 'Early Voidgrub / Snowball Tempo';
+    if (avgGrubs >= 3.5 && (avgGd15 === null || avgGd15 > 500)) macroArchetype = 'Early Voidgrub / Snowball Tempo';
     else if (avgDrags >= 2.5 && lateWr >= earlyWr) macroArchetype = 'Dragon-Soul Late Scaling';
-    else if (avgGd15 > 0) macroArchetype = 'Balanced Skirmish Control';
+    else if ((avgGd15 !== null && avgGd15 > 0) || (avgGd15 === null && winRatePct >= 50))
+      macroArchetype = 'Balanced Skirmish Control';
 
     const sortDesc = (m: Map<string, number>): [string, number][] =>
       [...m.entries()]
-        .sort((a, c) => (c[1] !== a[1] ? c[1] - a[1] : a[0].localeCompare(c[0])))
+        .sort((a, c) => (c[1] !== a[1] ? c[1] - a[1] : cmpCodepoint(a[0], c[0])))
         .slice(0, 5);
 
     reports.push({
       teamName,
       gamesPlayed: g,
       wins: b.wins,
-      winRatePct: round1((b.wins / g) * 100),
+      winRatePct,
       avgGoldDiff15m: avgGd15,
-      firstDragonRatePct: round1((b.firstDrag / g) * 100),
-      firstBaronRatePct: round1((b.firstBaron / g) * 100),
+      firstDragonRatePct: roundHalfUp((b.firstDrag / g) * 100, 1),
+      firstBaronRatePct: roundHalfUp((b.firstBaron / g) * 100, 1),
       avgDragons: avgDrags,
       avgVoidgrubs: avgGrubs,
-      avgTowers: round2(b.towers / g),
+      avgTowers: roundHalfUp(b.towers / g, 2),
       earlyGameWinRatePct: earlyWr,
       lateGameWinRatePct: lateWr,
       championPoolEntropy: shannonEntropy(b.picks),
@@ -315,7 +472,7 @@ export function summarizeTeams(seriesList: readonly NormalizedSeries[]): TeamMac
   reports.sort((a, b) => {
     if (b.gamesPlayed !== a.gamesPlayed) return b.gamesPlayed - a.gamesPlayed;
     if (b.winRatePct !== a.winRatePct) return b.winRatePct - a.winRatePct;
-    return a.teamName.localeCompare(b.teamName);
+    return cmpCodepoint(a.teamName, b.teamName);
   });
   return reports;
 }
@@ -330,19 +487,37 @@ export async function fetchLiveGridSeriesState(params: {
   const id = params.seriesId.trim();
   if (!key || !id) return { ok: false, error: 'Provide both a GRID series ID and your GRID x-api-key.' };
 
+  // Official GRID Live Data Feed Series State GraphQL schema (GameTeamStateLol / GamePlayerStateLol)
   const query = `query LoLSeriesState($seriesId: ID!) {
     seriesState(id: $seriesId) {
       id
+      format
       games {
         id
+        sequenceNumber
         finished
+        clock { currentSeconds }
+        draftActions {
+          type
+          drafter { id }
+          draftable { name }
+        }
         teams {
+          id
           name
           side
-          totalGold
-          bans { championId }
-          objectives { dragons { count } barons { count } towers { count } }
-          players { nickname championId gold kills deaths assists }
+          won
+          netWorth
+          money
+          objectives { type completionCount completedFirst }
+          players {
+            name
+            kills
+            deaths
+            killAssistsGiven
+            netWorth
+            character { name }
+          }
         }
       }
     }
