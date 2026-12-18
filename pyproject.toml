@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fearless-pulse"
+version = "0.1.0"
+description = "Pro League of Legends Fearless Draft Simulator, Bayesian Win-Probability & GRID Macro Scouting Engine."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+fearless-pulse = "fearless_pulse.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fearless_pulse*"]

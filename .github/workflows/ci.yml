@@ -1,0 +1,64 @@
+name: CI, JetBrains Qodana & GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests/py -v
+      - name: Install Node dependencies
+        run: npm ci
+      - name: Typecheck & run TS + Python<->TS parity tests
+        run: |
+          npm run typecheck
+          npm test
+      - name: Build production web studio
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: "dist-web"
+
+  jetbrains-qodana:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: JetBrains Qodana Python Community Inspection
+        uses: JetBrains/qodana-action@v2024.3
+        with:
+          args: --linter,jetbrains/qodana-python-community:latest
+
+  deploy:
+    needs: [test-and-build, jetbrains-qodana]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

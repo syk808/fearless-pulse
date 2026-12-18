@@ -1,0 +1,346 @@
+{
+  "datasetNotice": "Synthetic Pro Benchmark Scrim Dataset formatted in official GRID Series State GraphQL/JSON schema for deterministic offline scouting & Fearless Draft simulation. Import your own official GRID JSON export or live GRID API key for real tournament series.",
+  "series": [
+    {
+      "id": "grid-demo-c9-bo3-01",
+      "tournament": "Synthetic Benchmark Split — Bo3 Scrim #1",
+      "format": "Bo3",
+      "games": [
+        {
+          "id": "g1",
+          "durationSec": 1840,
+          "finished": true,
+          "winner": "Cloud9 Benchmark",
+          "teams": [
+            {
+              "name": "Cloud9 Benchmark",
+              "side": "BLUE",
+              "totalGold": 64200,
+              "goldAt15m": 27400,
+              "firstDragon": true,
+              "firstBaron": true,
+              "bans": [
+                { "championId": "Skarner" },
+                { "championId": "Aurora" },
+                { "championId": "Kalista" },
+                { "championId": "Poppy" },
+                { "championId": "Renata" }
+              ],
+              "objectives": {
+                "dragons": { "count": 4, "types": ["INFERNAL", "OCEAN", "HEXTECH", "HEXTECH"] },
+                "barons": { "count": 1 },
+                "towers": { "count": 9 },
+                "voidgrubs": { "count": 5 }
+              },
+              "players": [
+                { "nickname": "TopC9", "role": "TOP", "championId": "Rumble", "gold": 13400, "kills": 5, "deaths": 1, "assists": 9 },
+                { "nickname": "JglC9", "role": "JGL", "championId": "Vi", "gold": 11600, "kills": 4, "deaths": 2, "assists": 12 },
+                { "nickname": "MidC9", "role": "MID", "championId": "Ahri", "gold": 13800, "kills": 6, "deaths": 1, "assists": 8 },
+                { "nickname": "BotC9", "role": "BOT", "championId": "Kaisa", "gold": 15900, "kills": 7, "deaths": 1, "assists": 6 },
+                { "nickname": "SupC9", "role": "SUP", "championId": "Rell", "gold": 9500, "kills": 0, "deaths": 2, "assists": 17 }
+              ]
+            },
+            {
+              "name": "Apex Tempo",
+              "side": "RED",
+              "totalGold": 54100,
+              "goldAt15m": 25900,
+              "firstDragon": false,
+              "firstBaron": false,
+              "bans": [
+                { "championId": "Azir" },
+                { "championId": "KSante" },
+                { "championId": "Varus" },
+                { "championId": "Nautilus" },
+                { "championId": "Xayah" }
+              ],
+              "objectives": {
+                "dragons": { "count": 1, "types": ["CLOUD"] },
+                "barons": { "count": 0 },
+                "towers": { "count": 3 },
+                "voidgrubs": { "count": 1 }
+              },
+              "players": [
+                { "nickname": "TopAPX", "role": "TOP", "championId": "Renekton", "gold": 11200, "kills": 2, "deaths": 5, "assists": 2 },
+                { "nickname": "JglAPX", "role": "JGL", "championId": "LeeSin", "gold": 10100, "kills": 2, "deaths": 4, "assists": 4 },
+                { "nickname": "MidAPX", "role": "MID", "championId": "Orianna", "gold": 11800, "kills": 1, "deaths": 4, "assists": 4 },
+                { "nickname": "BotAPX", "role": "BOT", "championId": "Ezreal", "gold": 13100, "kills": 2, "deaths": 4, "assists": 3 },
+                { "nickname": "SupAPX", "role": "SUP", "championId": "Alistar", "gold": 7900, "kills": 0, "deaths": 5, "assists": 5 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g2",
+          "durationSec": 2110,
+          "finished": true,
+          "winner": "Apex Tempo",
+          "teams": [
+            {
+              "name": "Apex Tempo",
+              "side": "BLUE",
+              "totalGold": 69800,
+              "goldAt15m": 28200,
+              "firstDragon": true,
+              "firstBaron": true,
+              "bans": [
+                { "championId": "Skarner" },
+                { "championId": "Azir" },
+                { "championId": "Kalista" },
+                { "championId": "Nautilus" },
+                { "championId": "Xayah" }
+              ],
+              "objectives": {
+                "dragons": { "count": 4, "types": ["MOUNTAIN", "CLOUD", "INFERNAL", "INFERNAL"] },
+                "barons": { "count": 2 },
+                "towers": { "count": 10 },
+                "voidgrubs": { "count": 6 }
+              },
+              "players": [
+                { "nickname": "TopAPX", "role": "TOP", "championId": "KSante", "gold": 14600, "kills": 4, "deaths": 1, "assists": 10 },
+                { "nickname": "JglAPX", "role": "JGL", "championId": "Sejuani", "gold": 12400, "kills": 2, "deaths": 2, "assists": 14 },
+                { "nickname": "MidAPX", "role": "MID", "championId": "Yone", "gold": 15900, "kills": 8, "deaths": 2, "assists": 6 },
+                { "nickname": "BotAPX", "role": "BOT", "championId": "Varus", "gold": 16600, "kills": 6, "deaths": 1, "assists": 9 },
+                { "nickname": "SupAPX", "role": "SUP", "championId": "Rakan", "gold": 10300, "kills": 1, "deaths": 2, "assists": 16 }
+              ]
+            },
+            {
+              "name": "Cloud9 Benchmark",
+              "side": "RED",
+              "totalGold": 60400,
+              "goldAt15m": 25800,
+              "firstDragon": false,
+              "firstBaron": false,
+              "bans": [
+                { "championId": "Aurora" },
+                { "championId": "Maokai" },
+                { "championId": "Corki" },
+                { "championId": "Poppy" },
+                { "championId": "Braum" }
+              ],
+              "objectives": {
+                "dragons": { "count": 1, "types": ["OCEAN"] },
+                "barons": { "count": 0 },
+                "towers": { "count": 4 },
+                "voidgrubs": { "count": 0 }
+              },
+              "players": [
+                { "nickname": "TopC9", "role": "TOP", "championId": "Gnar", "gold": 12900, "kills": 2, "deaths": 4, "assists": 3 },
+                { "nickname": "JglC9", "role": "JGL", "championId": "Viego", "gold": 11500, "kills": 2, "deaths": 5, "assists": 4 },
+                { "nickname": "MidC9", "role": "MID", "championId": "Taliyah", "gold": 13100, "kills": 2, "deaths": 4, "assists": 4 },
+                { "nickname": "BotC9", "role": "BOT", "championId": "Jinx", "gold": 14600, "kills": 2, "deaths": 3, "assists": 3 },
+                { "nickname": "SupC9", "role": "SUP", "championId": "Lulu", "gold": 8300, "kills": 0, "deaths": 5, "assists": 6 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grid-demo-c9-bo3-02",
+      "tournament": "Synthetic Benchmark Split — Bo3 Scrim #2",
+      "format": "Bo3",
+      "games": [
+        {
+          "id": "g1",
+          "durationSec": 2360,
+          "finished": true,
+          "winner": "DragonSoul Control",
+          "teams": [
+            {
+              "name": "DragonSoul Control",
+              "side": "BLUE",
+              "totalGold": 74500,
+              "goldAt15m": 26100,
+              "firstDragon": true,
+              "firstBaron": true,
+              "bans": [
+                { "championId": "Rumble" },
+                { "championId": "Kalista" },
+                { "championId": "Vi" },
+                { "championId": "Kaisa" },
+                { "championId": "Ahri" }
+              ],
+              "objectives": {
+                "dragons": { "count": 4, "types": ["OCEAN", "MOUNTAIN", "MOUNTAIN", "MOUNTAIN"] },
+                "barons": { "count": 2 },
+                "towers": { "count": 10 },
+                "voidgrubs": { "count": 2 }
+              },
+              "players": [
+                { "nickname": "TopDSC", "role": "TOP", "championId": "Ornn", "gold": 15200, "kills": 2, "deaths": 1, "assists": 13 },
+                { "nickname": "JglDSC", "role": "JGL", "championId": "Maokai", "gold": 13100, "kills": 2, "deaths": 2, "assists": 14 },
+                { "nickname": "MidDSC", "role": "MID", "championId": "Azir", "gold": 17900, "kills": 7, "deaths": 1, "assists": 7 },
+                { "nickname": "BotDSC", "role": "BOT", "championId": "Zeri", "gold": 18200, "kills": 8, "deaths": 1, "assists": 6 },
+                { "nickname": "SupDSC", "role": "SUP", "championId": "Lulu", "gold": 10100, "kills": 0, "deaths": 2, "assists": 16 }
+              ]
+            },
+            {
+              "name": "Cloud9 Benchmark",
+              "side": "RED",
+              "totalGold": 66100,
+              "goldAt15m": 27200,
+              "firstDragon": false,
+              "firstBaron": false,
+              "bans": [
+                { "championId": "Skarner" },
+                { "championId": "Aurora" },
+                { "championId": "Xayah" },
+                { "championId": "Rakan" },
+                { "championId": "Braum" }
+              ],
+              "objectives": {
+                "dragons": { "count": 1, "types": ["INFERNAL"] },
+                "barons": { "count": 0 },
+                "towers": { "count": 5 },
+                "voidgrubs": { "count": 4 }
+              },
+              "players": [
+                { "nickname": "TopC9", "role": "TOP", "championId": "Jax", "gold": 14800, "kills": 3, "deaths": 4, "assists": 2 },
+                { "nickname": "JglC9", "role": "JGL", "championId": "Nidalee", "gold": 12200, "kills": 2, "deaths": 4, "assists": 3 },
+                { "nickname": "MidC9", "role": "MID", "championId": "Corki", "gold": 14900, "kills": 1, "deaths": 3, "assists": 4 },
+                { "nickname": "BotC9", "role": "BOT", "championId": "Ashe", "gold": 15100, "kills": 1, "deaths": 4, "assists": 4 },
+                { "nickname": "SupC9", "role": "SUP", "championId": "Leona", "gold": 9100, "kills": 0, "deaths": 4, "assists": 5 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g2",
+          "durationSec": 1720,
+          "finished": true,
+          "winner": "Cloud9 Benchmark",
+          "teams": [
+            {
+              "name": "Cloud9 Benchmark",
+              "side": "BLUE",
+              "totalGold": 61900,
+              "goldAt15m": 28600,
+              "firstDragon": true,
+              "firstBaron": true,
+              "bans": [
+                { "championId": "Yone" },
+                { "championId": "Aurora" },
+                { "championId": "Poppy" },
+                { "championId": "Sylas" },
+                { "championId": "Braum" }
+              ],
+              "objectives": {
+                "dragons": { "count": 3, "types": ["CLOUD", "INFERNAL", "INFERNAL"] },
+                "barons": { "count": 1 },
+                "towers": { "count": 9 },
+                "voidgrubs": { "count": 6 }
+              },
+              "players": [
+                { "nickname": "TopC9", "role": "TOP", "championId": "Rumble", "gold": 13100, "kills": 6, "deaths": 1, "assists": 7 },
+                { "nickname": "JglC9", "role": "JGL", "championId": "Skarner", "gold": 11900, "kills": 3, "deaths": 1, "assists": 13 },
+                { "nickname": "MidC9", "role": "MID", "championId": "Orianna", "gold": 13600, "kills": 4, "deaths": 1, "assists": 11 },
+                { "nickname": "BotC9", "role": "BOT", "championId": "Kalista", "gold": 14400, "kills": 6, "deaths": 2, "assists": 7 },
+                { "nickname": "SupC9", "role": "SUP", "championId": "Renata", "gold": 8900, "kills": 0, "deaths": 1, "assists": 15 }
+              ]
+            },
+            {
+              "name": "DragonSoul Control",
+              "side": "RED",
+              "totalGold": 51200,
+              "goldAt15m": 24900,
+              "firstDragon": false,
+              "firstBaron": false,
+              "bans": [
+                { "championId": "Vi" },
+                { "championId": "Ahri" },
+                { "championId": "Kaisa" },
+                { "championId": "Rell" },
+                { "championId": "Nautilus" }
+              ],
+              "objectives": {
+                "dragons": { "count": 1, "types": ["HEXTECH"] },
+                "barons": { "count": 0 },
+                "towers": { "count": 2 },
+                "voidgrubs": { "count": 0 }
+              },
+              "players": [
+                { "nickname": "TopDSC", "role": "TOP", "championId": "Gragas", "gold": 10600, "kills": 1, "deaths": 4, "assists": 3 },
+                { "nickname": "JglDSC", "role": "JGL", "championId": "Sejuani", "gold": 9600, "kills": 1, "deaths": 4, "assists": 4 },
+                { "nickname": "MidDSC", "role": "MID", "championId": "Syndra", "gold": 11200, "kills": 2, "deaths": 4, "assists": 2 },
+                { "nickname": "BotDSC", "role": "BOT", "championId": "Xayah", "gold": 12400, "kills": 2, "deaths": 3, "assists": 2 },
+                { "nickname": "SupDSC", "role": "SUP", "championId": "Rakan", "gold": 7400, "kills": 0, "deaths": 4, "assists": 4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grid-demo-c9-bo3-03",
+      "tournament": "Synthetic Benchmark Split — Bo3 Scrim #3",
+      "format": "Bo3",
+      "games": [
+        {
+          "id": "g1",
+          "durationSec": 1910,
+          "finished": true,
+          "winner": "Cloud9 Benchmark",
+          "teams": [
+            {
+              "name": "Cloud9 Benchmark",
+              "side": "BLUE",
+              "totalGold": 66400,
+              "goldAt15m": 27900,
+              "firstDragon": true,
+              "firstBaron": true,
+              "bans": [
+                { "championId": "KSante" },
+                { "championId": "Azir" },
+                { "championId": "Varus" },
+                { "championId": "Lulu" },
+                { "championId": "Ornn" }
+              ],
+              "objectives": {
+                "dragons": { "count": 4, "types": ["HEXTECH", "INFERNAL", "OCEAN", "OCEAN"] },
+                "barons": { "count": 1 },
+                "towers": { "count": 9 },
+                "voidgrubs": { "count": 5 }
+              },
+              "players": [
+                { "nickname": "TopC9", "role": "TOP", "championId": "Aurora", "gold": 14100, "kills": 5, "deaths": 2, "assists": 9 },
+                { "nickname": "JglC9", "role": "JGL", "championId": "Poppy", "gold": 11800, "kills": 3, "deaths": 1, "assists": 13 },
+                { "nickname": "MidC9", "role": "MID", "championId": "Sylas", "gold": 14700, "kills": 7, "deaths": 2, "assists": 6 },
+                { "nickname": "BotC9", "role": "BOT", "championId": "Xayah", "gold": 16200, "kills": 5, "deaths": 1, "assists": 8 },
+                { "nickname": "SupC9", "role": "SUP", "championId": "Rakan", "gold": 9600, "kills": 0, "deaths": 2, "assists": 17 }
+              ]
+            },
+            {
+              "name": "BotDive Syndicate",
+              "side": "RED",
+              "totalGold": 56200,
+              "goldAt15m": 26100,
+              "firstDragon": false,
+              "firstBaron": false,
+              "bans": [
+                { "championId": "Rumble" },
+                { "championId": "Skarner" },
+                { "championId": "Vi" },
+                { "championId": "Orianna" },
+                { "championId": "Rell" }
+              ],
+              "objectives": {
+                "dragons": { "count": 1, "types": ["CLOUD"] },
+                "barons": { "count": 0 },
+                "towers": { "count": 3 },
+                "voidgrubs": { "count": 1 }
+              },
+              "players": [
+                { "nickname": "TopBDS", "role": "TOP", "championId": "Gnar", "gold": 12000, "kills": 2, "deaths": 4, "assists": 3 },
+                { "nickname": "JglBDS", "role": "JGL", "championId": "Maokai", "gold": 10300, "kills": 1, "deaths": 4, "assists": 5 },
+                { "nickname": "MidBDS", "role": "MID", "championId": "Taliyah", "gold": 12400, "kills": 2, "deaths": 4, "assists": 4 },
+                { "nickname": "BotBDS", "role": "BOT", "championId": "Kaisa", "gold": 13600, "kills": 3, "deaths": 4, "assists": 3 },
+                { "nickname": "SupBDS", "role": "SUP", "championId": "Nautilus", "gold": 7900, "kills": 0, "deaths": 4, "assists": 6 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

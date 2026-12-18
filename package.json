@@ -1,0 +1,27 @@
+{
+  "name": "fearless-pulse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FearlessPulse — Pro League of Legends Fearless Draft Simulator, Bayesian Win-Probability & GRID Macro Scouting Desk (Cloud9 x JetBrains Sky's The Limit Hackathon).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/ts/engine.test.ts",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "license": "MIT"
+}
